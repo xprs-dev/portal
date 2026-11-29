@@ -12,7 +12,7 @@ import time
 
 
 class Cdp:
-    def __init__(self, browser, prof):
+    def __init__(self, browser, prof, args=()):
         shutil.rmtree(prof, ignore_errors=True)   # the page keeps its room and key
         os.makedirs(prof, exist_ok=True)
         to_chrome_r, self.w = os.pipe()
@@ -26,7 +26,7 @@ class Cdp:
             os.dup2(b, 4)
         self.p = subprocess.Popen(
             [browser, '--headless=new', '--no-sandbox', '--disable-gpu',
-             '--remote-debugging-pipe', '--user-data-dir=' + prof, 'about:blank'],
+             '--remote-debugging-pipe', '--user-data-dir=' + prof] + list(args) + ['about:blank'],
             pass_fds=(3, 4, to_chrome_r, from_chrome_w), preexec_fn=fds,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(to_chrome_r)

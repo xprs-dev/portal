@@ -23,11 +23,34 @@ a hundred private conversations scroll like anywhere else. A tap on a room
 closes it. Wider than 640px the list is the column on the left.
 
 - `page/` the source: `chat_page.html`, `xprs_crypto.js`, `xprs_seal.js`, `xprs_nostr.js`, `logo-font.css`.
+- `page/lib/` the map's libraries (Leaflet 1.9.4, pmtiles 4.3.0,
+  protomaps-leaflet 5.1.0), pinned byte for byte by `lib.json`.
 - `tool/build.py` merges them into one HTML file, gzipped, and optionally the C
   array the firmware embeds. `tool/test_crypto.sh` checks the signing against
   the XPRS.md 9.1.2 worked example.
 - `contract/mock_station.py` a station that answers just what the page asks.
 - `test/` `smoke.py` loads the built page in headless Chromium against the mock, `dm_smoke.py` drives a sealed direct message through it, `layout_smoke.py` checks the composer stays on screen under Android's bars and toolbars, `seal_test.js` checks the sealing.
+
+## No internet needed: the full page and the board page
+
+The page loads nothing from the internet. One source builds two pages:
+
+- `dist/chat_page.html`, the full page, served by the server and the app. Its
+  map loads Leaflet and the tile libraries from the station that served it,
+  at `/lib/<name>` (`dist/lib/`, embedded in the server binary, bundled in the
+  app's assets; xprs.dev/in keeps the same files in `in/lib/`). The tiles are
+  the station's own `.pmtiles`.
+- `dist/chat_page.lite.html`, the board page, which `--c` embeds: every part
+  between `/*MAP{*/` and `/*}MAP*/` cut out and `NOMAP` set. A board holds no
+  map, so its Map view is **Stations**: the same counts, chips, search and
+  list, with how far each station is from this one. Nothing beside the page
+  is needed, so a C3 serves it all from flash.
+
+Code that only the map uses goes between the markers; the rest must work
+with `NOMAP` on. `test/offline_test.py` fails on any outside script, style,
+font or image in either page, on a map part left in the board page and on a
+board page over its flash budget; `test/offline_smoke.py` loads both in
+Chromium with every name but 127.0.0.1 unresolvable.
 
 ## One page, many stations
 

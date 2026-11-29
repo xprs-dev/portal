@@ -278,3 +278,16 @@ through the page itself (headless Chromium), signing with a given signer
 - **`contract/mock_station.py`**: `since=` on the history, `/__asks` (what
   was asked, with how many rows came back), `/__row` (a packet heard from
   elsewhere).
+
+## A part of the page only some stations carry (2026-11-29)
+
+`/*MAP{*/ ... /*}MAP*/` around code or CSS the full page needs and a board
+does not; `tool/build.py` cuts it from the board page (`lite_of`) and sets
+`NOMAP`. Reuse the markers' mechanism (`MAP_PART`, `lite_of`) for the next
+part a small station cannot carry, rather than a second page. Guard it in
+`test/offline_test.py` (what the board page must not hold, what it must keep).
+
+`test/offline_smoke.py`: Chromium with `--host-resolver-rules=MAP * ~NOTFOUND
+, EXCLUDE 127.0.0.1` (Cdp's `args`) and `Network.requestWillBeSent` events
+proves a page asks nothing of another origin. The mock serves the board page
+with `MOCK_PAGE=lite`.

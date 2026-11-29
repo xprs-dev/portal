@@ -1,0 +1,10 @@
+{
+  "about": "The full page's map libraries, served by the station itself at /lib/<name> (never a CDN). Pinned copies of leaflet 1.9.4, pmtiles 4.3.0 and protomaps-leaflet 5.1.0, byte for byte the published releases; tool/build.py refuses a file whose SHA-256 is not the one named here.",
+  "versions": {"leaflet": "1.9.4", "pmtiles": "4.3.0", "protomaps-leaflet": "5.1.0"},
+  "files": {
+    "leaflet.min.css": "b570abbda963c60b4de4b4ff4b26f9326f53fb2ccf1461fdf0955ca094fb2539",
+    "leaflet.min.js": "5c9aecfc30e4564519dbdcddcc53a418227dcc7568e619e9762ddcec7609ed47",
+    "pmtiles.js": "afc49d216fd24c0a3c0ff3cd2e0c62d6cdaf062854c3dced778dcab168824f79",
+    "protomaps-leaflet.js": "26af014f7b1af308ec120b791cff76657bb9c3383633b52033e6edf9e5e4cdb5"
+  }
+}

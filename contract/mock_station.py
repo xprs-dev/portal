@@ -6,7 +6,9 @@
 The delay holds what is sent out of history that long, as a real station's
 archive does (it files its writes in batches, every 20 s in core).
 
-Serves dist/chat_page.html at / (gzipped, as both editions do), the
+Serves dist/chat_page.html at / (gzipped, as both editions do; with
+MOCK_PAGE=lite the board page, chat_page.lite.html), the map's libraries at
+/lib/<name> (dist/lib, as the server and the app do; not on a board), the
 /api/services answer an app host gives (`page.tabs`, `page.app`), a history of
 public rows, POST /api/xprs/send, which it records, and files by reference
 (GET/POST /api/xprs/file/<ref>, kept in memory). It exists so the page
@@ -327,9 +329,21 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         if u.path == '/':
-            raw = open(os.path.join(ROOT, 'dist', 'chat_page.html'), 'rb').read()
+            # MOCK_PAGE=lite: a board, which serves the page without the map
+            # and nothing beside it.
+            page = 'chat_page.lite.html' if os.environ.get('MOCK_PAGE') == 'lite' else 'chat_page.html'
+            raw = open(os.path.join(ROOT, 'dist', page), 'rb').read()
             self._send(200, gzip.compress(raw), 'text/html; charset=utf-8',
                        {'Content-Encoding': 'gzip'})
+        elif u.path.startswith('/lib/') and os.environ.get('MOCK_PAGE') != 'lite':
+            # The map's libraries, as the server and the app serve them.
+            name = u.path[len('/lib/'):]
+            f = os.path.join(ROOT, 'dist', 'lib', name)
+            if '/' in name or not os.path.isfile(f):
+                return self._send(404, {'ok': False})
+            ctype = 'text/css' if name.endswith('.css') else 'text/javascript'
+            self._send(200, gzip.compress(open(f, 'rb').read()), ctype + '; charset=utf-8',
+                       {'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=86400'})
         elif u.path == '/app':
             self._send(200, b'<html><body>download page</body></html>', 'text/html')
         elif u.path == '/api/services':
