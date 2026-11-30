@@ -46,6 +46,14 @@ def shot(c, name):
         f.write(base64.b64decode(d))
 
 
+# The room's header, wherever the layout puts it: the drawer's head on the
+# map page, the room bar without one. One name, one line, its buttons.
+HEAD = ("(function(){var h=mapui?document.getElementById('shead'):document.getElementById('roombar');"
+        "return h?h.innerText:''})()")
+NAME_ON_SCREEN = ("(function(n){var t=document.getElementById('msgs').innerText+'\\n'+%s;"
+                  "return t.split(n).length-1})" % HEAD)
+
+
 def main():
     c = Cdp('chromium', os.path.expanduser('~/snap/chromium/common/group-link-smoke'))
     try:
@@ -58,11 +66,15 @@ def main():
         time.sleep(4)  # past the look for an extension: the page makes a key
         check(c.eval('curRoom') == 'o:LISBOA', 'a named group in the address opens it', c.eval('curRoom'))
         check('LISBOA' in (c.eval('JSON.stringify(myGroups)') or ''), 'and follows it')
-        note = c.eval("document.getElementById('msgs').innerText") or ''
-        check('open group' in note.lower(), 'the page says it is an open group', note[:80])
+        head = c.eval(HEAD) or ''
+        check('open group' in head.lower(), 'its header says it is an open group', head[:80])
+        check(c.eval(NAME_ON_SCREEN + "('LISBOA')") == 1, 'and names it once, nowhere else',
+              c.eval(NAME_ON_SCREEN + "('LISBOA')"))
         check(c.eval("!document.getElementById('txt').disabled") is True, 'a visitor can write in it')
-        check(c.eval("!!document.querySelector('#grpnote [aria-label=\"Share link\"]')") is True, 'Share link is offered')
-        check('Open in XPRS' not in note, "no 'Open in XPRS' on a station's own page")
+        check(c.eval("!!document.querySelector((mapui?'#sacts':'#rb-acts')+' [aria-label=\"Share link\"]')") is True,
+              'Share link is offered, in the header')
+        check(c.eval("!document.querySelector('[aria-label=\"Open in XPRS\"]')") is True,
+              "no 'Open in XPRS' on a station's own page")
         check(c.eval("groupLink('LISBOA')") == 'https://xprs.dev/in/lisboa',
               'its link is xprs.dev/in/<name>', c.eval("groupLink('LISBOA')"))
         if c.eval('mapui'):
@@ -77,8 +89,9 @@ def main():
         c.eval("location.hash='#g=X5ABCD'")
         time.sleep(1.5)
         check(c.eval('curRoom') == 'o:X5ABCD', 'the address changing switches the group', c.eval('curRoom'))
-        note = c.eval("document.getElementById('msgs').innerText") or ''
-        check('members write' in note, 'a group with a callsign: its members write', note[:90])
+        head = c.eval(HEAD) or ''
+        check('members write' in head, 'a group with a callsign: its members write', head[:90])
+        check(c.eval(NAME_ON_SCREEN + "('X5ABCD')") == 1, 'named once', c.eval(NAME_ON_SCREEN + "('X5ABCD')"))
         check(c.eval("document.getElementById('txt').disabled") is True,
               'a non-member has no message box there')
         check(c.eval("document.querySelector('.input-area').offsetHeight") == 0,
@@ -96,8 +109,8 @@ def main():
         c.eval("switchRoom('o:X5SUB1')")
         time.sleep(1.5)
         check(c.eval('curRoom') == 'o:X5SUB1', 'a folder opens as a room of its own', c.eval('curRoom'))
-        note = c.eval("document.getElementById('msgs').innerText") or ''
-        check('X5ABCD' in note or 'Stop following' not in note, 'with the way back up to its group', note[:120])
+        head = c.eval(HEAD) or ''
+        check('X5ABCD' in head, 'with the way back up to its group, in the header', head[:120])
         c.eval("switchRoom('o:X5ABCD')")
         time.sleep(1)
         # A member writes.
