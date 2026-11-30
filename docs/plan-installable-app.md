@@ -158,7 +158,7 @@ and it also helps people on a board's own WiFi.
     name. Fetches are answered from the cache first, and never revalidated
     on launch.
   - **Addresses.** Every navigation under `/in/` gets the cached shell, so
-    `/in/<call>` and `/in/g/<name>` work offline from GitHub Pages; the shell
+    `/in/<call>` and `/in/<group>` work offline from GitHub Pages; the shell
     reads the callsign from the address, as now.
   - **Map libraries.** Leaflet, pmtiles and protomaps-leaflet are copied into
     `in/lib/` (pinned versions, by `tool/sync_in.sh`) instead of the two

@@ -3,15 +3,18 @@
 
     python3 tool/build.py && python3 test/group_link_smoke.py http://127.0.0.1:8099/
 
-The page opened with a group in its address (#g=<name or X5 callsign>, which
-is what xprs.dev/in/<x5> and xprs.dev/in/g/<name> hand it) starts on that
-group, followed. Checks:
+The page opened with a group in its address (#g=<name or X5 callsign>), or
+named by xprs.dev/in/<name> (in/shell.js passes it as XPRS_REMOTE.group and
+leaves the address as it was shared), starts on that group, followed. Checks:
   - an open group by name: opened, followed, and a visitor can write in it;
   - a group by its X5 callsign: opened, with the note that what a non-member
     writes asks to join (XPRS.md 10.3);
   - the address changing while the page is open switches the group;
-  - Share link gives xprs.dev/in/<x5> for a callsign and xprs.dev/in/g/<name>
+  - Share link gives xprs.dev/in/<x5> for a callsign and xprs.dev/in/<name>
     for a name, lowercase;
+  - where the page is the map, the drawer comes up full on the group, not
+    folded over the map (it was: the group opened behind the map);
+  - a group named by XPRS_REMOTE.group with no #g= opens the same way;
   - no "Open in XPRS" on a station's own page (it is for xprs.dev), and one
     when the page was reached through xprs.dev;
   - an address that names no group opens the usual room.
@@ -60,8 +63,14 @@ def main():
         check(c.eval("!document.getElementById('txt').disabled") is True, 'a visitor can write in it')
         check(c.eval("!!document.querySelector('#grpnote [aria-label=\"Share link\"]')") is True, 'Share link is offered')
         check('Open in XPRS' not in note, "no 'Open in XPRS' on a station's own page")
-        check(c.eval("groupLink('LISBOA')") == 'https://xprs.dev/in/g/lisboa',
-              'its link is xprs.dev/in/g/<name>', c.eval("groupLink('LISBOA')"))
+        check(c.eval("groupLink('LISBOA')") == 'https://xprs.dev/in/lisboa',
+              'its link is xprs.dev/in/<name>', c.eval("groupLink('LISBOA')"))
+        if c.eval('mapui'):
+            check(c.eval("document.body.getAttribute('data-sh')") == 'full',
+                  'the map page: the drawer is up full on the group', c.eval("document.body.getAttribute('data-sh')"))
+            check(c.eval("document.body.classList.contains('sindex')") is False, 'showing the group, not a list')
+        else:
+            print('  [NOTE] no map on this station: the drawer is not checked')
         shot(c, 'group-open')
 
         # The address changes while the page is open: a group by its callsign.
@@ -103,6 +112,22 @@ def main():
         time.sleep(0.5)
         href = c.eval("(document.querySelector('a[href^=\"xprs://\"]')||{}).href") or ''
         check(href == 'xprs://in/x5abcd', "through xprs.dev: 'Open in XPRS' goes to xprs://in/<group>", href)
+
+        # Named by xprs.dev/in/<name>: XPRS_REMOTE.group, no #g=, any case.
+        c.load('about:blank', ready='true')
+        ident = c.send('Page.addScriptToEvaluateOnNewDocument',
+                       {'source': "window.XPRS_REMOTE={station:'X3TEST',gateway:'wss://x',group:'Lisboa'}"})['identifier']
+        c.load(URL)
+        time.sleep(4)
+        check(c.eval('curRoom') == 'o:LISBOA', 'a group named by xprs.dev/in/<name> opens it', c.eval('curRoom'))
+        check('#' not in (c.eval('location.href') or ''), 'and the address is left as it was', c.eval('location.href'))
+        if c.eval('mapui'):
+            check(c.eval("document.body.getAttribute('data-sh')") == 'full', 'with the drawer up full')
+        c.eval("location.hash='#dm=X1ABCD'")
+        time.sleep(1)
+        check(c.eval('curRoom') == 'dm:X1ABCD', 'a later #dm= opens that conversation', c.eval('curRoom'))
+        c.load('about:blank', ready='true')
+        c.send('Page.removeScriptToEvaluateOnNewDocument', {'identifier': ident})
 
         # Not a group name: the usual room. From a fresh load each time (a
         # change after the # alone does not reload the page).
