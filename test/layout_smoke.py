@@ -68,11 +68,19 @@ def load(c):
 # Where the message field ends, against what is visible.
 FIELD = "document.getElementById('txt').getBoundingClientRect().bottom"
 
+def _die_with_parent():
+    # The mock station must not outlive the test: a left-behind one keeps the
+    # xbuild pipe open and the shared build slot taken for hours.
+    import ctypes, signal
+    ctypes.CDLL('libc.so.6').prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+
+
 station = subprocess.Popen([sys.executable, os.path.join(ROOT, 'contract', 'mock_station.py'),
-                            str(PORT)])
+                            str(PORT)], preexec_fn=_die_with_parent)
 time.sleep(1)
-c = Cdp(BROWSER, PROF)
+c = None
 try:
+    c = Cdp(BROWSER, PROF)
     c.attach()
 
     print('a phone, nothing over the page')
@@ -121,6 +129,7 @@ try:
     check(c.eval("document.documentElement.style.getPropertyValue('--sab')") == '',
           'no inset guessed')
 finally:
-    c.close()
-    station.terminate()
+    if c:
+        c.close()
+    station.kill()
 sys.exit(1 if fails else 0)
