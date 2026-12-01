@@ -113,9 +113,35 @@ def main():
         check('X5ABCD' in head, 'with the way back up to its group, in the header', head[:120])
         c.eval("switchRoom('o:X5ABCD')")
         time.sleep(1)
-        # A member writes.
+        # A member writes, in the group's General: a group with folders opens
+        # on its list (General first, then the folders), as in the app, with
+        # no conversation and no message box on it.
         c.eval("groupInfo.X5ABCD.role='member';drawGroupNote('X5ABCD')")
-        check(c.eval("document.getElementById('txt').disabled") is False, 'a member has the message box')
+        rows = c.eval("[].map.call(document.querySelectorAll('#grpnote .grpfold span'),function(e){return e.textContent}).join('|')") or ''
+        check(rows.startswith('General|') and 'Recipes' in rows, 'the group opens on its list: General, then its folders', rows)
+        check(c.eval("document.querySelector('.input-area').offsetHeight") == 0, 'no message box on the list')
+        check(c.eval("[].every.call(document.querySelectorAll('#msgs .msg'),function(e){return !e.offsetHeight})") is True,
+              'and no conversation under the folders')
+        shot(c, 'group-list')
+        c.eval("document.querySelector('#grpnote .grpfold.gen').click()")
+        time.sleep(0.5)
+        check(c.eval('curRoom') == 'o:X5ABCD' and c.eval('grpGeneral') == 'X5ABCD', 'General is the group\'s own conversation')
+        check(c.eval("document.getElementById('txt').disabled") is False
+              and (c.eval("document.querySelector('.input-area').offsetHeight") or 0) > 0, 'a member has the message box there')
+        head = c.eval(HEAD) or ''
+        check(head.startswith('General') and 'X5ABCD' in head, 'its header: General, under the group', head[:120])
+        check(c.eval("document.querySelectorAll('#grpnote .grpfold').length") == 0, 'no folders inside General')
+        shot(c, 'group-general')
+        c.eval("document.querySelector((mapui?'#ssub':'#rb-sub')+' button').click()")
+        time.sleep(0.5)
+        check(c.eval("grpGeneral") == '' and c.eval("document.querySelector('.input-area').offsetHeight") == 0,
+              'the group in the header goes back to its list')
+        if c.eval('mapui'):
+            c.eval("openGeneral('X5ABCD');sheetBack()")
+            check(c.eval('curRoom') == 'o:X5ABCD' and c.eval('grpGeneral') == '', 'the back arrow: General to its group\'s list')
+            c.eval("switchRoom('o:X5SUB1');sheetBack()")
+            check(c.eval('curRoom') == 'o:X5ABCD', 'and a folder back to its group', c.eval('curRoom'))
+        c.eval("openGeneral('X5ABCD')")
         check(c.eval("groupLink('X5ABCD')") == 'https://xprs.dev/in/x5abcd',
               'its link is xprs.dev/in/<x5 callsign>', c.eval("groupLink('X5ABCD')"))
         shot(c, 'group-x5')

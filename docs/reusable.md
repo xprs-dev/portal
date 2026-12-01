@@ -181,6 +181,9 @@ through the page itself (headless Chromium), signing with a given signer
   the chat rooms (`roomAccess`), call this, never `shutBar(roomBar(r))` alone:
   it sets the bar and `txt.disabled` together. A room where everyone writes
   stays open to a newcomer whose session is still on its way.
+- `roomTitle(r)` / `groupUpOf(r)`: a room's name in its header ("General" for
+  a group's own conversation) and the level above it (General to the group's
+  list, a folder to its group). Use them for any header or back arrow.
 - `groupOpenHere(g)`: is the room being read inside group `g`? The list of
   rooms shows a group's folders only then.
 - `groupCount(g)` / `groupNew(g)` / `groupSeenSet(g, n)`: a room's held
