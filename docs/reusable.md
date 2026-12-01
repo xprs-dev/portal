@@ -177,6 +177,10 @@ through the page itself (headless Chromium), signing with a given signer
 - `shutBar(html)`: what stands where the box would be when nobody may write
   but there is something to do instead (Ask to join, Join an invitation).
   `switchRoom` clears it; an empty string hides it.
+- `roomGate()`: whenever the station says again what this visitor may do in
+  the chat rooms (`roomAccess`), call this, never `shutBar(roomBar(r))` alone:
+  it sets the bar and `txt.disabled` together. A room where everyone writes
+  stays open to a newcomer whose session is still on its way.
 - `groupOpenHere(g)`: is the room being read inside group `g`? The list of
   rooms shows a group's folders only then.
 - `groupCount(g)` / `groupNew(g)` / `groupSeenSet(g, n)`: a room's held

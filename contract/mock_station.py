@@ -220,6 +220,15 @@ def admin_state(token):
           'public_moderators': [x for x in os.environ.get('MOCK_PUBLIC_MODS', '').split(',') if x]}
     if st['role'] == 'invited':
         st['offer'] = OFFER
+    # MOCK_ROOMS: the chat rooms' rules as the server edition says them
+    # (X3PTZM): Global open to everyone, Local and Regional by asking. Only
+    # a session may_write; a newcomer without one yet is told may_write false.
+    if os.environ.get('MOCK_ROOMS'):
+        rule = {'local': ('local', 'asked'), 'regional': ('everyone', 'asked'),
+                'global': ('everyone', 'everyone')}
+        st['rooms'] = {r: {'read': rd, 'write': wr, 'may_read': True,
+                           'may_write': call is not None and wr == 'everyone'}
+                       for r, (rd, wr) in rule.items()}
     if you:
         place_answered()
         st['settings'] = dict(SETTINGS, pos_locate=LOCATE, pos_asking=ASKED['at'] > 0)
@@ -521,6 +530,9 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {'ok': True, 'ref': ref, 'size': len(raw)})
         body = raw.decode()
         if path == '/api/session':
+            # MOCK_SESSION_DELAY: a station slow to hear a new identity (the
+            # page retries on 409), so the room rules arrive before the session.
+            time.sleep(float(os.environ.get('MOCK_SESSION_DELAY') or 0))
             # The mock does not check the signature: the real host does
             # (WebChatApi, tested in the app). It checks the nonce.
             try:
