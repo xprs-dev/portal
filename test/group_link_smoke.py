@@ -111,6 +111,60 @@ def main():
         check(c.eval('curRoom') == 'o:X5SUB1', 'a folder opens as a room of its own', c.eval('curRoom'))
         head = c.eval(HEAD) or ''
         check('X5ABCD' in head, 'with the way back up to its group, in the header', head[:120])
+
+        # What the page signs and sends, whatever the station makes of it.
+        c.eval("window.__w=[];window.__post=postWire;postWire=function(w,cb){__w.push(w);cb(true)}")
+        def sent():
+            return c.eval("__w") or []
+        # Asking to join from a folder asks the WHOLE group, once.
+        c.eval("window.prompt=function(){return 'Ana from the club'};"
+               "localStorage.removeItem('xprs_joinreq_X5ABCD');askToJoin('X5SUB1')")
+        check(c.wait("true") and any(w.startswith('t:message ') and ' d:X5ABCD ' in w and 'Ana from the club' in w
+                                     for w in sent()), 'Ask to join in a folder asks its group')
+        check(not any(' d:X5SUB1 ' in w and 'Ana from the club' in w for w in sent()), 'and not the folder')
+        c.eval("drawGroupNote('X5SUB1')")
+        check('You asked to join' in (c.eval("document.getElementById('shutbar').innerText") or ''),
+              'the folder then says the request is on its way')
+        # The admin's yes invited her to the group and its folder: one Join takes both.
+        c.eval("groupInfo.X5ABCD.role='invited';groupInfo.X5ABCD.offer='aaaaaa';groupInfo.X5ABCD.loaded=true;"
+               "groupInfo.X5SUB1.role='invited';groupInfo.X5SUB1.offer='bbbbbb';groupInfo.X5SUB1.loaded=true;"
+               "acceptGroup('X5SUB1')")
+        check(c.wait("groupInfo.X5ABCD.role==='member'&&groupInfo.X5SUB1.role==='member'", 8),
+              'one Join accepts the group and its folder')
+        ws = sent()
+        check(any(' d:X5ABCD ' in w and 'r:aaaaaa accept:member' in w for w in ws)
+              and any(' d:X5SUB1 ' in w and 'r:bbbbbb accept:member' in w for w in ws), 'both acceptances signed')
+        c.eval("groupInfo.X5ABCD.role='none';groupInfo.X5SUB1.role='none';postWire=__post")
+
+        # Back from a folder reached through the side list: its group, then out.
+        # A fresh page: the steps above changed the address, and their browser
+        # entries are not the page's to walk.
+        c.load(URL + '?fresh=1#g=x5abcd')   # a new document, through its link: the drawer comes up full
+        time.sleep(3)
+        c.eval("groupInfo.X5ABCD={subs:[{g:'X5SUB1',name:'Recipes'}],loaded:true};"
+               "noteSubs('X5ABCD',groupInfo.X5ABCD.subs);groupInfo.X5SUB1=groupInfo.X5SUB1||{}")
+        c.eval("followGroup('X5ABCD',true);switchRoom('o:X5ABCD');renderSide()")
+        time.sleep(0.5)
+        c.eval("switchRoom('global');document.body.click()")   # a click records where the page is
+        time.sleep(0.5)
+        c.eval("toggleSide()")
+        time.sleep(0.3)
+        c.eval("var e=document.querySelector('#side [data-r=\"o:X5SUB1\"]')||document.querySelector('#side [data-r=\"o:X5ABCD\"]');e.click()")
+        time.sleep(0.5)
+        if c.eval('curRoom') != 'o:X5SUB1':   # the folder shows under its group once the group is open
+            c.eval("toggleSide()"); time.sleep(0.3)
+            c.eval("document.querySelector('#side [data-r=\"o:X5SUB1\"]').click()"); time.sleep(0.5)
+        check(c.eval('curRoom') == 'o:X5SUB1', 'the folder opens from the side list', c.eval('curRoom'))
+        c.eval("history.back()")
+        time.sleep(0.8)
+        check(c.eval('curRoom') == 'o:X5ABCD' and c.eval('grpGeneral') == '', 'Back: from the folder to its group\'s list',
+              c.eval('curRoom'))
+        # General, then Back: the group's list.
+        c.eval("switchRoom('o:X5ABCD')"); time.sleep(0.5)
+        c.eval("document.querySelector('#grpnote .grpfold.gen').click()"); time.sleep(0.5)
+        check(c.eval('grpGeneral') == 'X5ABCD', 'General opens')
+        c.eval("history.back()"); time.sleep(0.8)
+        check(c.eval('curRoom') == 'o:X5ABCD' and c.eval('grpGeneral') == '', 'Back from General: the group\'s list')
         c.eval("switchRoom('o:X5ABCD')")
         time.sleep(1)
         # A member writes, in the group's General: a group with folders opens
