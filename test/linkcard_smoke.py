@@ -75,8 +75,14 @@ try:
     c = Cdp(BROWSER, PROF)
     c.attach()
     c.classic()
+    # The station's first answer about itself is lost as the page loads (a
+    # weak link): the page asks again, and is not left without a session.
+    c.send('Network.setBlockedURLs', {'urls': ['*leaflet*', '*/api/services*']})
     c.load(URL)
-    check(c.wait("canSign()&&!!sess", 20), 'the page has a key and a session')
+    time.sleep(2)
+    check(c.eval('canSession') is False, 'no answer yet, no session yet')
+    c.send('Network.setBlockedURLs', {'urls': ['*leaflet*']})
+    check(c.wait("canSign()&&!!sess", 25), 'the page asks again and gets its key and a session, no reload')
     check(c.eval('canCard') is True, 'the station says it makes link cards')
     c.eval("switchRoom('local')")
     check(c.wait("!!document.querySelector('#msgs a[href=\"https://example.org/solar\"]')", 8),
