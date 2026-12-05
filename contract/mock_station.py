@@ -721,6 +721,14 @@ class H(BaseHTTPRequestHandler):
                 wire = body
             if not wire.startswith('t:') or ' f:' not in wire or len(wire) > 250:
                 return self._send(400, {'ok': False, 'error': 'malformed'})
+            # A part of a longer message or post (7.6) that is not its last:
+            # the station holds it until the set is whole and answers 202.
+            pn = re.search(r' n:(\d)/(\d)', ' ' + wire.split(' m:')[0])
+            if pn and int(pn.group(1)) < int(pn.group(2)) and wire.split(' ')[0] in ('t:message', 't:blog'):
+                send = self._send
+                self._send = lambda code, body, *a, **k: send(
+                    202 if code == 200 else code,
+                    {'ok': True, 'held': int(pn.group(1))} if code == 200 else body, *a, **k)
             if wire.startswith('t:identity '):
                 f = wire.split(' f:')[1].split(' ')[0]
                 k = re.search(r' k:(npub1[a-z0-9]+)', wire)
