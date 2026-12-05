@@ -16,7 +16,9 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function(pick('mapCluster') + pick('mapKind') + 'return {mapCluster, mapKind};')();
+const sizeVars = page.match(/var MAP_R_MIN=[^;]*;/)[0];
+const api = new Function(pick('mapCluster') + pick('mapKind') + pick('mapDiscSize') + pick('mapFanOut') + pick('mapCountText') + pick('mapMercator') +
+  sizeVars + 'return {mapCluster, mapKind, mapDiscSize, mapFanOut, mapCountText, mapMercator};')();
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -53,6 +55,28 @@ cs = api.mapCluster(many, project(8), 44);
 check(cs.length < 10 && cs.reduce((n, c) => n + c.pts.length, 0) === 1000,
   'a thousand stations: ' + cs.length + ' bubbles, none lost, ' + (Date.now() - t0) + ' ms');
 
+// A circle's area is how many are there, against the busiest place in view.
+const D = (n, top) => api.mapDiscSize(n, top);
+const r = n => D(n, 10000) / 2;
+check(D(2, 10000) < D(100, 10000) && D(100, 10000) < D(1000, 10000) && D(1000, 10000) < D(10000, 10000),
+  'bigger with more: ' + [2, 100, 1000, 10000].map(n => D(n, 10000)).join(' ') + ' px');
+check(D(10000, 10000) >= 4 * D(2, 10000), 'ten thousand is plainly bigger than two: ' + D(10000, 10000) + ' vs ' + D(2, 10000));
+check(Math.abs((r(10000) - r(2)) / (r(2500) - r(2)) - 2) < 0.1, 'area, not width, follows the count (4x as many, 2x the radius beyond the smallest)');
+check(D(3, 3) === D(3, 60), 'a quiet view does not blow three stations up to the largest size');
+check(D(2, 10000) >= 22, 'the smallest still a finger to tap: ' + D(2, 10000) + ' px');
+// Opening a place fans its stations out a finger apart, none on another.
+for (const n of [2, 5, 9, 10, 24]) {
+  const f = api.mapFanOut(n);
+  let min = 1e9;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) min = Math.min(min, Math.hypot(f[i].x - f[j].x, f[i].y - f[j].y));
+  check(f.length === n && min >= 26, n + ' fanned out, at least ' + Math.round(min) + ' px apart');
+}
+check([7, 840, 1000, 1240, 35400, 1200000].map(api.mapCountText).join(' ') === '7 840 1k 1.2k 35k 1.2M',
+  'counts short enough for a disc: ' + [7, 840, 1000, 1240, 35400, 1200000].map(api.mapCountText).join(' '));
+// The page's own projection is the map's: the same pixels as project().
+const pm = api.mapMercator(7), pl = project(7);
+check([[49.41, 8.69], [-33.9, 151.2], [64.1, -21.9]].every(ll => Math.abs(pm(ll).x - pl(ll).x) < 1e-6 && Math.abs(pm(ll).y - pl(ll).y) < 1e-6),
+  'its own Web Mercator gives the pixels Leaflet does');
 check(api.mapKind({ call: 'X3PTZM', serve: ['archive'] }) === 'archive', 'a server that archives: an archiver');
 check(api.mapKind({ call: 'X1ABC', serve: ['archive', 'files'] }) === 'archive', 'any callsign announcing serve:archive is an archiver');
 check(api.mapKind({ call: 'X1ABC', serve: [] }) === 'people', 'a person');

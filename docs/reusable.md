@@ -251,6 +251,15 @@ through the page itself (headless Chromium), signing with a given signer
   **`mapKind(s)` / `mapShows(s)`**: archiver (`serve:archive`, any machine),
   person (`X1`) or other station, and whether the filter over the map shows
   it; the map and the Stations list both read it.
+- **`mapMercator(z)`**: a `[lat,lon]` to Web Mercator pixels at zoom `z`,
+  the same as Leaflet's `project()` without its objects (tens of thousands
+  of points in milliseconds); use it for any per-point work over many.
+- **`mapFanOut(n)`**: `n` places around a centre in pixels, a ring for up to
+  nine, a spiral beyond, a finger apart: fanning out anything stacked on one
+  spot (with `mapSpiderOpen` drawing legs from the centre).
+- **`mapDiscSize(n, top)`**: a circle's diameter whose area grows with `n`
+  against the largest `top` in view (square root), with a floor so a quiet
+  view stays small; any proportional symbol on the map.
 - **`feedRead(name, url, limit, cb, opt)`** (with `feedPut`, `feedAnswer`,
   `keepGet`/`keepPut`): a listing of `/api/xprs/history` read again and
   again. On a station's own network it is `getJSON`, unchanged. Thrifty

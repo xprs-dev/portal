@@ -162,18 +162,22 @@ try:
     check('>Visit<' in E("mapPop(mapByCall('X3ARCB'))"), 'an archiver on the map offers "Visit"')
     check('>Archiver<' in E("mapPop(mapByCall('X3ARCB'))"), 'and is called an Archiver, one of them')
     check('>Visit<' not in E("mapPop(mapByCall('X3MOCK'))"), 'the archiver in use offers no visit')
-    check('maparch base' in (E("mapMarks['X3MOCK']._icon.className") or ''), 'and its marker stands out')
-    check(E("mapMarks['X3ARCB'].options.pane") == 'mapArch', 'archivers are drawn on their own layer, above the rest')
+    check(E("mapMarks['X3ARCB'].options.pane") == 'markerPane' and E("!mapMarks['X3ARCB']._icon.querySelector('svg')"),
+          'archivers are counted like everybody else: no icon, no layer of their own')
+    E("mapObj.setView([38.72,-9.14],12),1"); time.sleep(1.2)
+    check(' base' in (E("mapMarks['X3MOCK']&&mapMarks['X3MOCK']._icon.className") or ''), 'and its dot stands out')
+    check(E("!mapMarks['X1MAPA']"), 'markers only near the view: none for Heidelberg seen from Lisbon')
 
     # Near on the screen is one bubble; close in they come apart.
     E("mapObj.setView([49.45,8.6],4),1"); time.sleep(1.2)
     check(E("mapMarks['X1MAPA']===mapMarks['X1MAPB']"), 'zoomed out: two stations near each other are one bubble')
-    check(E("mapMarks['X3ARCB']!==mapMarks['X1MAPA']"), 'and an archiver is never folded into a bubble of people')
+    check(E("mapMarks['X3ARCB']===mapMarks['X1MAPA']"), 'and an archiver near them is counted with them, no apart')
     E("mapObj.setView([49.45,8.6],10),1"); time.sleep(1.2)
     check(E("mapMarks['X1MAPA']!==mapMarks['X1MAPB']"), 'zoomed in: they come apart')
 
     # The filter over the map.
     check(E("document.querySelectorAll('#mapshow button').length") == 4, 'the filter offers All, Archivers, People, Other')
+    E("mapObj.setView([49,10],6),1"); time.sleep(1.2)  # Heidelberg and Munich both in view, apart
     E("mapShowSet('archive')"); time.sleep(.5)
     check(E("!!mapMarks['X3ARCB']&&!mapMarks['X1MAPA']"), 'Archivers: only archivers on the map')
     check('X1MAPA' not in E("el('maplist').innerText") and 'X3ARCB' in E("el('maplist').innerText"), 'and in the Stations list')
