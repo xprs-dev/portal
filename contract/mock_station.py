@@ -63,6 +63,12 @@ SERVICES = {'ok': True, 'station': os.environ.get('MOCK_CALL', 'X3MOCK'), 'featu
                      'session': True, 'mailbox': True, 'admin': True, 'moderation': True,
                      'rooms': True, 'alerts': 'moderators'},
             'file': {'get': True, 'put': True, 'max': FILE_MAX}}
+# MOCK_LINKCARD: a station with the internet makes link cards (GET
+# /api/linkcard), as the server edition and a phone do; the card is fixed,
+# its picture a small file the mock holds.
+LINKCARD = bool(os.environ.get('MOCK_LINKCARD'))
+if LINKCARD:
+    SERVICES['page']['linkcard'] = True
 # MOCK_WIFI: a board, which joins an internet WiFi and lists `settings`.
 if os.environ.get('MOCK_WIFI'):
     SERVICES['page']['tabs'] = SERVICES['page']['tabs'] + ['settings']
@@ -375,6 +381,20 @@ class H(BaseHTTPRequestHandler):
                              'uptime_s': 60})
         elif u.path == '/api/admin':
             self._send(200, admin_state((parse_qs(u.query).get('session') or [''])[0]))
+        elif u.path == '/api/linkcard' and LINKCARD:
+            q = parse_qs(u.query)
+            if (q.get('session') or [''])[0] not in SESSIONS:
+                return self._send(403, {'ok': False, 'error': 'prove your key first'})
+            url = (q.get('url') or [''])[0]
+            # The picture: a small JPEG the station keeps, by reference.
+            pic = b'\xff\xd8\xff\xe0' + b'mock card picture' * 8
+            digest = hashlib.sha256(pic).digest()
+            ref = base64.urlsafe_b64encode(digest).decode().rstrip('=') + '.jpg'
+            FILES[hashlib.sha256(pic).hexdigest()] = (pic, 'image/jpeg')
+            self._send(200, {'ok': True, 'url': url, 'title': 'Antenna survives the storm',
+                             'summary': 'A dipole on the ridge kept working.', 'site': 'example.com',
+                             'line': 'Antenna survives the storm \u2014 A dipole on the ridge kept working.',
+                             'file': 'file:' + ref})
         elif u.path == '/api/rooms' and (parse_qs(u.query).get('topics') or [''])[0]:
             room = parse_qs(u.query)['topics'][0]
             if room not in ROOMS:
