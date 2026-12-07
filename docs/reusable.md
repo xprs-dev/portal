@@ -161,6 +161,14 @@ through the page itself (headless Chromium), signing with a given signer
 - `askToJoin(g)` / `joinAsked(g)`: a non-member's one request a day; the
   message box of a group with a callsign opens only for a member
   (`drawGroupNote`). Use the same pair wherever writing needs admission.
+- `joinAsk(dest, label, done)`: the request itself (dialog that says who reads
+  it, signed message, remembered a day), shared by `askToJoin` (groups with a
+  callsign) and `askToJoinRoom(call)` (rooms this station keeps).
+  `roomJoinBar(hr)` is the shut message box of a members-only room: shut
+  BEFORE typing, never a typed message turned into a request after Send.
+- The message's own **Reply** button (`.msg .reply`, beside the like) calls
+  `startReply(id)`; it hides itself wherever `#txt` is disabled
+  (`#chatcol:has(#txt:disabled)`), so a shut room offers nothing to reply with.
 
 ## A room's head and the message box (2026-11-23)
 
