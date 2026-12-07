@@ -33,8 +33,39 @@ function mdRefs(text){
   var out=[],seen={},re=/\]\(([A-Za-z0-9_-]{43}\.[a-z0-9]{1,8}|[0-9a-f]{64}\.[a-z0-9]{1,8})\)/g,m;
   while((m=re.exec(String(text||''))))if(!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);}
   return out;}
+/* A name no group may wear (7.3), as the core rules (xprsIsOpenGroupName):
+ * a self-generated callsign (X1-X5), another network's node (3.2) or what
+ * reads as a licence (prefix, numeral, letters). */
+function mdCallShaped(s){
+  var shape=/^(X[1-6][A-Z0-9]{2,5}|[A-Z0-9]{1,3}[0-9][A-Z0-9]*)(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/;
+  return (/^X[1-5]/.test(s)&&shape.test(s))||/^M[TC][0-9A-F]{8}$/.test(s)||
+    /^[A-Z0-9]{1,3}[0-9][A-Z]{1,4}(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/.test(s);}
+/* An open group's name as 7.5.3 reads it after a #: 1 to 16 of A-Z 0-9 - _,
+ * a letter or digit at each end, a letter in it, no callsign's shape. */
+function mdIsGroupName(n){
+  return /^[A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?$/.test(n||'')&&/[A-Z]/.test(n)&&!mdCallShaped(n);}
+/* What a composer sends: an @x1abc or #lisboa typed in any case goes out
+ * uppercase when it reads as a callsign (7.5.2) or an open group's name
+ * (7.5.3), the only form either has on the wire; an address, a URL's
+ * fragment, #1 and `code` stay as typed. */
+function mdUpcaseRefs(t){
+  var parts=String(t||'').split('`'),i;
+  var shape=/^(X[1-6][A-Z0-9]{2,5}|[A-Z0-9]{1,3}[0-9][A-Z0-9]*)(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/;
+  for(i=0;i<parts.length;i+=2){
+    if(i===parts.length-1&&parts.length%2===0)break;
+    parts[i]=parts[i].replace(/(^|[^A-Za-z0-9_@#&\/:.])([@#])([A-Za-z0-9][A-Za-z0-9\/_-]*[A-Za-z0-9]|[A-Za-z0-9])(?![A-Za-z0-9])/g,
+      function(all,pre,sig,word){var u=word.toUpperCase();
+        return (sig==='@'?shape.test(u):mdIsGroupName(u))?pre+sig+u:all;});
+  }
+  return parts.join('`');}
+/* The @ or # word being typed just before the cursor (in `before`),
+ * uppercase, or '': what the composer offers to complete. */
+function mdTypingRef(before){
+  var m=/(?:^|[^A-Za-z0-9_@#&\/:.])([@#][A-Za-z0-9\/_-]{0,16})$/.exec(before||'');
+  return m?m[1].toUpperCase():'';}
 /* One line of text -> HTML. opts.img(ref, alt) and opts.file(ref, label) draw
- * the references; opts.mention(call) an @CALL (7.5.2). */
+ * the references; opts.mention(call) an @CALL (7.5.2), opts.group(name) a
+ * #GROUP (7.5.3). */
 function mdInline(s,opts){
   var keep=[],put=function(h){keep.push(h);return '\u0000'+(keep.length-1)+'\u0000';};
   s=String(s).replace(/\u0000/g,'');
@@ -52,6 +83,8 @@ function mdInline(s,opts){
     return put('<a href="'+mdEsc(u)+'" target="_blank" rel="noopener nofollow">'+mdEsc(u)+'</a>');});
   if(opts.mention)s=s.replace(/(^|[^A-Za-z0-9_@])@([A-Z0-9][A-Z0-9\/-]*[A-Z0-9]|[A-Z0-9])(?![a-z])/g,
     function(_,pre,c){return pre+put(opts.mention(c));});
+  if(opts.group)s=s.replace(/(^|[^A-Za-z0-9_#&])#([A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?)(?![A-Za-z0-9])/g,
+    function(all,pre,g){return mdIsGroupName(g)?pre+put(opts.group(g)):all;});
   s=mdEmph(mdEsc(s));
   return s.replace(/\u0000(\d+)\u0000/g,function(_,i){return keep[+i];});
 }

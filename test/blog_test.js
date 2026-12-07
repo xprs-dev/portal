@@ -88,6 +88,35 @@ check(R('![the "mast"](' + REF + ')') === '<p><IMG ' + REF + ' the "mast"></p>',
 check(R('![x](file:' + REF + ')') === '<p>![x](file:' + REF + ')</p>', 'file: inside the text is not a reference (4.11)');
 check(R('[log](' + REF.replace('.jpg', '.pdf') + ')') === '<p><FILE ' + REF.replace('.jpg', '.pdf') + ' log></p>', 'a file by its reference');
 check(R('hi @X1QZ3N, me@example.com') === '<p>hi <CALL X1QZ3N>, me@example.com</p>', 'a mention, an address is not one');
+// The composer's helpers, as lib/util/xprs_md.dart has them.
+{
+  const h = new Function(fs.readFileSync(path.join(dir, 'xprs_md.js'), 'utf8') +
+    'return {mdUpcaseRefs, mdTypingRef};')();
+  check(h.mdUpcaseRefs('hi @x1qz3n and @ct1abc/p, see #lisboa.') === 'hi @X1QZ3N and @CT1ABC/P, see #LISBOA.',
+        'mentions and group names typed in lowercase go out uppercase');
+  check(h.mdUpcaseRefs('me@example.com @home #1 #ct1abc https://a.org/#top') ===
+        'me@example.com @home #1 #ct1abc https://a.org/#top', 'no callsign, no group: as typed');
+  check(h.mdUpcaseRefs('`#lisboa` #lisboa') === '`#lisboa` #LISBOA', 'code stays as typed');
+  check(h.mdTypingRef('ask @x1') === '@X1' && h.mdTypingRef('in #') === '#' &&
+        h.mdTypingRef('me@ex') === '' && h.mdTypingRef('ask @x1 now') === '', 'the word being typed');
+}
+// The app's cases (../app/test/xprs_md_cases.json), read the same way here:
+// one reader in two languages may not drift. Checked when the app sits
+// beside this repo, as it does wherever both are worked on.
+{
+  const cases = path.join(dir, '..', '..', 'app', 'test', 'xprs_md_cases.json');
+  if (fs.existsSync(cases)) {
+    const esc = (s, q) => { let r = s.replace(/&/g, '&amp;'); if (q) r = r.replace(/"/g, '&quot;'); return r.replace(/</g, '&lt;'); };
+    const o = {img: (r, a) => '<img src="' + r + '" alt="' + esc(a, 1) + '">',
+               file: (r, l) => '<a data-ref="' + r + '">' + esc(l) + '</a>',
+               mention: c => '<span class="at">@' + c + '</span>',
+               group: g => '<span class="hash">#' + g + '</span>'};
+    for (const v of JSON.parse(fs.readFileSync(cases, 'utf8')).vectors) {
+      check(md.mdRender(v.input, o) === v.html, 'app case: ' + v.name);
+      check(md.mdRender(v.input, {}) === v.plain, 'app case, no options: ' + v.name);
+    }
+  }
+}
 check(md.mdRefs('![a](' + REF + ') [b](' + REF + ')').length === 1, 'the references, once each');
 check(md.isRef(md.refOf(new Uint8Array([1, 2, 3]), 'PNG')) && md.refOf(new Uint8Array([1, 2, 3]), 'png') ===
       'A5BYxvLAy0ksUzsKTRTvd8wPeKvMztUofYShogEc-4E.png', 'a reference is the base64url SHA-256 and the type');

@@ -294,6 +294,14 @@ through the page itself (headless Chromium), signing with a given signer
 - **`contract/mock_station.py`**: `since=` on the history, `/__asks` (what
   was asked, with how many rows came back), `/__row` (a packet heard from
   elsewhere).
+- **`mdUpcaseRefs` / `mdTypingRef` / `mdIsGroupName`** (`page/xprs_md.js`):
+  a composer's `@` / `#` words uppercase on send, the word being typed, and
+  what `#NAME` is (XPRS.md 7.5.3); the app's Dart reader has the same three
+  and `test/blog_test.js` checks both against the app's cases.
+- **`refWords(box, text)`** (chat page): a bubble's words with `@CALL` and
+  `#GROUP` as links (a private conversation, a group) and the rest as text
+  nodes; `refSuggest()` / `refPick()` the message box's completions;
+  `noteMention(row, room)` tells the visitor they were named, unless muted.
 
 ## A part of the page only some stations carry (2026-11-29)
 
