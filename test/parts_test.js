@@ -16,7 +16,7 @@ const pick = name => {
   return page.slice(i, j + 1);
 };
 const api = new Function('var partSets={};' + pick('baseCall') + pick('headField') +
-  pick('joinPart') + 'return {joinPart};')();
+  pick('wireParts') + pick('msgText') + pick('joinPart') + 'return {joinPart};')();
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -34,6 +34,16 @@ check(whole && whole.wire === head + ' m:a\u2028b x c', 'all in: one message, pa
 check(whole && whole.sig === 'verified', "the whole carries the last part's signature state");
 check(api.joinPart(part(1, 3, 'a\u2028b')) === whole, 'a repeated part gives the same message');
 check(api.joinPart({from: 'A', wire: 't:message f:A n:9/2 m:x'}) === null, 'a part beyond its count is dropped');
+
+// XPRS.md 4: the last part ends m:<text> sig:<sig>; the signature is no
+// part of the words.
+const SIG = 'K'.repeat(60), h2 = head.replace('20:11:17', '20:12:00');
+const part2 = (k, of, m) => ({from: 'X106QR', ts: 2, sig: k === of ? 'verified' : 'unsigned',
+  wire: h2 + ' n:' + k + '/' + of + ' m:' + m + (k === of ? ' sig:' + SIG : '')});
+check(api.joinPart(part2(1, 2, 'first half')) === null, 'new order: one of two waits');
+const w2 = api.joinPart(part2(2, 2, 'second half'));
+check(w2 && w2.wire === h2 + ' m:first half second half', 'new order: the sig: after the last part is not text');
+check(w2 && w2.sig === 'verified', 'new order: the whole carries the signature state');
 
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('all passed');

@@ -48,7 +48,7 @@ function extension(d, opts = {}) {
 (async () => {
   // 1. The worked example of 6.1.3, byte for byte.
   const canon = 't:message f:X1QZ3N d:LISBOA ts:2026-08-08_14:26:40 m:net starts in ten minutes';
-  const want = 't:message f:X1QZ3N d:LISBOA ts:2026-08-08_14:26:40 sig:QPxg^#t7^xDBU$s1pg.d.u^UZ$B0qYj%c.(I[)FY?%WouV6?)^xS[jf,ftorZ=$fRs>JwXM_GfY&bYO@ m:net starts in ten minutes';
+  const want = 't:message f:X1QZ3N d:LISBOA ts:2026-08-08_14:26:40 m:net starts in ten minutes sig:QPxg^#t7^xDBU$s1pg.d.u^UZ$B0qYj%c.(I[)FY?%WouV6?)^xS[jf,ftorZ=$fRs>JwXM_GfY&bYO@';
   const ext = extension(7n);
   win.nostr = ext;
   const ev = api.nostrEventFor(ext.pubHex, canon);

@@ -28,7 +28,6 @@ if (args[0] === '--pub') {
 } else {
   const canonical = args[1];
   const aux = new Uint8Array(nodeCrypto.randomBytes(32));
-  const sig = ' sig:' + api.b85enc(api.xprsSign(canonical, priv(args[0]), aux));
-  const i = canonical.indexOf(' m:');
-  process.stdout.write(i >= 0 ? canonical.slice(0, i) + sig + canonical.slice(i) : canonical + sig);
+  // XPRS.md 4: the signature follows the message.
+  process.stdout.write(canonical + ' sig:' + api.b85enc(api.xprsSign(canonical, priv(args[0]), aux)));
 }

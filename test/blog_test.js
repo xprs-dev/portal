@@ -18,7 +18,7 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function('window', crypto + pick('wireId') + pick('baseCall') +
+const api = new Function('window', crypto + pick('wireParts') + pick('msgText') + pick('wireId') + pick('baseCall') +
   pick('headField') + pick('blogPosts') + 'return {blogPosts};')({});
 
 let fails = 0;
