@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const dir = path.join(__dirname, '..', 'page');
-const src = ['xprs_crypto.js', 'xprs_seal.js', 'xprs_nostr.js']
+const src = ['xprs_crypto.js', 'xprs_packet.js', 'xprs_seal.js', 'xprs_nostr.js']
   .map(f => fs.readFileSync(path.join(dir, f), 'utf8')
     .split('// ---- node test against the spec 9.1.2 worked example ----')[0]).join('\n');
 const nodeCrypto = require('crypto');
@@ -14,7 +14,7 @@ const win = {};
 const api = new Function('window', src + `
   return {xprsSign, u8, sha256, s2b, cat, n2b, b2n, mod, mulG, N, hex, b85enc, pubkeyX,
           nostrEventFor, nostrSignWire, nip04ToX, xToNip04, nostrSeal, nostrOpen,
-          sealBody, openBody, ecdhX, cbcEncrypt, cbcDecrypt, b64sEnc, b64sDec, tsEpoch};`)(win);
+          sealBody, openBody, ecdhX, cbcEncrypt, cbcDecrypt, b64sEnc, b64sDec, tsEpoch, xpParse};`)(win);
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -53,24 +53,25 @@ function extension(d, opts = {}) {
   win.nostr = ext;
   const ev = api.nostrEventFor(ext.pubHex, canon);
   check(ev.id === 'a61fa6b5694b2696babb94cbaa1d0bcf43d4093e731893fc59ebfd7dcd31fb5e', 'the event id matches the spec');
-  const got = await new Promise(r => api.nostrSignWire(canon, ext.pubHex, (w, why) => r(w || 'ERR ' + why)));
+  const P = w => api.xpParse(w);  // the signer takes the packet's JSON form
+  const got = await new Promise(r => api.nostrSignWire(P(canon), ext.pubHex, (w, why) => r(w || 'ERR ' + why)));
   check(got === want, 'the signed packet is the spec\'s, byte for byte (' + got.length + ' bytes)');
 
   // 2. A signer that changed what it signed is refused.
   for (const [name, opts] of [['time', { created: 1 }], ['content', { content: '00'.repeat(32) }]]) {
     win.nostr = extension(7n, opts);
-    const r = await new Promise(res => api.nostrSignWire(canon, ext.pubHex, (w, why) => res(w ? 'SIGNED' : why)));
+    const r = await new Promise(res => api.nostrSignWire(P(canon), ext.pubHex, (w, why) => res(w ? 'SIGNED' : why)));
     check(r === 'the signer returned something else', `a signer that altered the ${name} is refused`);
   }
   win.nostr = { getPublicKey: async () => ext.pubHex, signEvent: async () => { throw new Error('User denied'); } };
-  check(await new Promise(r => api.nostrSignWire(canon, ext.pubHex, (w, why) => r(why))) === 'User denied',
+  check(await new Promise(r => api.nostrSignWire(P(canon), ext.pubHex, (w, why) => r(why))) === 'User denied',
     'a refusal by the user is passed on');
-  check(await new Promise(r => api.nostrSignWire('t:message f:X1QZ3N m:hi', ext.pubHex, (w, why) => r(why)))
+  check(await new Promise(r => api.nostrSignWire(P('t:message f:X1QZ3N m:hi'), ext.pubHex, (w, why) => r(why)))
         === 'this packet has no time to sign', 'a packet with no ts: is not sent to be signed');
 
   // 3. A packet with no m: gets sig: at the end; accents are hashed as UTF-8.
   win.nostr = ext;
-  const noM = await new Promise(r => api.nostrSignWire('t:reaction f:X1QZ3N ts:2026-08-08_14:26:40 add:like r:399227', ext.pubHex, w => r(w)));
+  const noM = await new Promise(r => api.nostrSignWire(P('t:reaction f:X1QZ3N ts:2026-08-08_14:26:40 add:like r:399227'), ext.pubHex, w => r(w)));
   check(/ r:399227 sig:\S{80}$/.test(noM), 'with no m: the signature goes last');
   const ac = 't:message f:X1QZ3N ts:2026-08-08_14:26:40 m:héllo ✓';
   const evA = api.nostrEventFor(ext.pubHex, ac);

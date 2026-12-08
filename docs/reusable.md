@@ -323,3 +323,12 @@ part a small station cannot carry, rather than a second page. Guard it in
 , EXCLUDE 127.0.0.1` (Cdp's `args`) and `Network.requestWillBeSent` events
 proves a page asks nothing of another origin. The mock serves the board page
 with `MOCK_PAGE=lite`.
+
+## The packet codec: page/xprs_packet.js (2026-12-08)
+
+The page's ONLY packet codec, twin of the core's XprsPacket: `xpParse(w)`
+(wire -> JSON form, XPRS.md 4.10), `xpEncode(o)` (JSON form -> wire, t first,
+m/sig/via last), `xpCanon(w)` (what is signed and identified), `xpGet(w,k)`,
+`xpWithout(o,keys)`. Signing (`signAny`, `signP`, `galSign`, `nostrSignWire`)
+takes the JSON-form object. Never glue `'t:x f:'+...` or split on `' m:'`;
+test/packet_test.js holds the codec to every packet in the spec corpus.

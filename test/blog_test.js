@@ -7,6 +7,7 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'page');
 const crypto = fs.readFileSync(path.join(dir, 'xprs_crypto.js'), 'utf8')
   .split('// ---- node test against the spec 9.1.2 worked example ----')[0];
+const packet = fs.readFileSync(path.join(dir, 'xprs_packet.js'), 'utf8');
 const page = fs.readFileSync(path.join(dir, 'chat_page.html'), 'utf8');
 const pick = name => {
   const i = page.indexOf('function ' + name + '(');
@@ -18,8 +19,8 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function('window', crypto + pick('wireParts') + pick('msgText') + pick('wireId') + pick('baseCall') +
-  pick('headField') + pick('blogPosts') + 'return {blogPosts};')({});
+const api = new Function('window', crypto + packet + pick('wireId') + pick('baseCall') +
+  pick('blogPosts') + 'return {blogPosts};')({});
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -62,7 +63,7 @@ check(posts.every((p, i) => i === 0 || posts[i - 1].ts >= p.ts), 'newest first')
 
 // ---- formatted text (XPRS.md 4.11): page/xprs_md.js ----
 const md = new Function('window', crypto + fs.readFileSync(path.join(dir, 'xprs_seal.js'), 'utf8') +
-  fs.readFileSync(path.join(dir, 'xprs_md.js'), 'utf8') + pick('splitParts') +
+  fs.readFileSync(path.join(dir, 'xprs_md.js'), 'utf8') + packet + pick('splitParts') +
   'return {mdRender, mdToWire, mdFromWire, mdRefs, refOf, isRef, splitParts, u8};')({});
 const REF = 'nYxKzGm4vT2pQ8dW5jR7cL0aFbNs9hUe3oXiC6EkM1w.jpg';
 const opts = {img: (r, a) => '<IMG ' + r + ' ' + a + '>', file: (r, l) => '<FILE ' + r + ' ' + l + '>',
@@ -122,8 +123,9 @@ check(md.isRef(md.refOf(new Uint8Array([1, 2, 3]), 'PNG')) && md.refOf(new Uint8
       'A5BYxvLAy0ksUzsKTRTvd8wPeKvMztUofYShogEc-4E.png', 'a reference is the base64url SHA-256 and the type');
 // The splitter cuts at spaces only and the join puts one back: the separators survive.
 const long = md.mdToWire(Array.from({length: 25}, (_, i) => 'Line number ' + i + ' of the post').join('\n'));
-const sp = md.splitParts('t:blog f:X1QZ3N ts:2026-08-08_14:26:40 title:long', long);
+const LONG_HEAD = {t: 'blog', f: 'X1QZ3N', ts: '2026-08-08_14:26:40', title: 'long'};
+const sp = md.splitParts(LONG_HEAD, long);
 check(sp.parts && sp.parts.length > 1 && sp.parts.join(' ') === long, 'a split post rejoins to the same text, separators and all');
-check(md.splitParts('t:blog f:X1QZ3N ts:2026-08-08_14:26:40 title:long', long + (' word').repeat(400)).why,
+check(md.splitParts(LONG_HEAD, long + (' word').repeat(400)).why,
       'past nine packets it says why');
 process.exit(fails ? 1 : 0);

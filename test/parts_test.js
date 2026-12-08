@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const page = fs.readFileSync(path.join(__dirname, '..', 'page', 'chat_page.html'), 'utf8');
+const packet = fs.readFileSync(path.join(__dirname, '..', 'page', 'xprs_packet.js'), 'utf8');
 const pick = name => {
   const i = page.indexOf('function ' + name + '(');
   if (i < 0) throw new Error('no ' + name + ' in the page');
@@ -15,8 +16,8 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function('var partSets={};' + pick('baseCall') + pick('headField') +
-  pick('wireParts') + pick('msgText') + pick('joinPart') + 'return {joinPart};')();
+const api = new Function('var partSets={};' + pick('baseCall') + packet +
+  pick('joinPart') + 'return {joinPart};')();
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }

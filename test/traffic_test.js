@@ -7,6 +7,7 @@ const path = require('path');
 const dir = path.join(__dirname, '..', 'page');
 const crypto = fs.readFileSync(path.join(dir, 'xprs_crypto.js'), 'utf8')
   .split('// ---- node test against the spec 9.1.2 worked example ----')[0];
+const packet = fs.readFileSync(path.join(dir, 'xprs_packet.js'), 'utf8');
 const page = fs.readFileSync(path.join(dir, 'chat_page.html'), 'utf8');
 const pick = name => {
   const i = page.indexOf('function ' + name + '(');
@@ -18,7 +19,7 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function('window', crypto + pick('wireParts') + pick('wireId') + pick('trafficGroups') +
+const api = new Function('window', crypto + packet + pick('wireId') + pick('trafficGroups') +
   'return {trafficGroups};')({});
 
 let fails = 0;

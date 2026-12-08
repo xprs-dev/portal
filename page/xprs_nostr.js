@@ -35,16 +35,18 @@ function tsEpoch(ts){
 /* The event the extension is asked to sign for [canonical] (the packet without
  * sig: and via:), and the id the verifier will compute for it. */
 function nostrEventFor(pubHex,canonical){
-  var m=canonical.match(/ ts:(\S+)/),created=tsEpoch(m&&m[1]);
+  var created=tsEpoch(xpGet(canonical,'ts'));
   if(!created)return null;
   var content=hex(sha256(u8(canonical)));
   var ser='[0,"'+pubHex+'",'+created+',24767,[],"'+content+'"]';
   return {event:{kind:24767,created_at:created,tags:[],content:content},
           id:hex(sha256(u8(ser)))};}
 
-/* Sign [canonical] through the extension: cb(wire) with sig: after the message (XPRS.md 4)
- * as the other form does, or cb(null,why). */
-function nostrSignWire(canonical,pubHex,cb){
+/* Sign the packet [o] (its JSON form) through the extension: cb(wire) with
+ * sig: after the message (XPRS.md 4) as the other form does, or cb(null,why). */
+function nostrSignWire(o,pubHex,cb){
+  var canonical=xpEncode(o);
+  if(canonical==null){cb(null,'this is not a packet');return;}
   var ev=nostrEventFor(pubHex,canonical);
   if(!ev){cb(null,'this packet has no time to sign');return;}
   var done=function(signed){
@@ -54,7 +56,7 @@ function nostrSignWire(canonical,pubHex,cb){
        (signed.id&&signed.id!==ev.id)||
        (signed.pubkey&&signed.pubkey!==pubHex)){cb(null,'the signer returned something else');return;}
     var sig=b85enc(unhexBytes(signed.sig));
-    cb(canonical+' sig:'+sig);};
+    cb(xpEncode(Object.assign({},o,{sig:sig})));};
   nostrQueue(function(next){
     var no=function(e){next();cb(null,(e&&e.message)||'the signer refused');};
     try{
