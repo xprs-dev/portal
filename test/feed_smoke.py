@@ -52,7 +52,7 @@ try:
           'no banner until the station has one')
     c.eval("switchRoom('blog');showTab('traffic')")
     c.eval("document.querySelector('.header .logo').click()")
-    check(c.eval("tab==='chat'&&curRoom==='local'"), 'the logo goes back to the chat')
+    check(c.eval("tab==='chat'&&curRoom==='global'"), 'the logo goes back to the chat, in Global')
 
     print('days in a conversation')
     c.eval("switchRoom('local')")

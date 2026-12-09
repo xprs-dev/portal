@@ -227,11 +227,11 @@ def main():
         c.load('about:blank', ready='true')
         c.load(URL + '#g=' + 'a' * 40)
         time.sleep(3)
-        check(c.eval('curRoom') == 'local', 'an address that names no group opens the usual room', c.eval('curRoom'))
+        check(c.eval('curRoom') == 'global', 'an address that names no group opens the usual room', c.eval('curRoom'))
         c.load('about:blank', ready='true')
         c.load(URL)
         time.sleep(3)
-        check(c.eval('curRoom') == 'local', 'no group in the address: the usual room', c.eval('curRoom'))
+        check(c.eval('curRoom') == 'global', 'no group in the address: the usual room', c.eval('curRoom'))
     finally:
         c.close()
     print('\n%d failure(s)' % fails if fails else '\nall passed')
