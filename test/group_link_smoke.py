@@ -10,7 +10,7 @@ leaves the address as it was shared), starts on that group, followed. Checks:
   - a group by its X5 callsign: opened, with the note that what a non-member
     writes asks to join (XPRS.md 10.3);
   - the address changing while the page is open switches the group;
-  - Share link gives xprs.dev/in/<x5> for a callsign and xprs.dev/in/<name>
+  - Share link gives xprs.dev/<x5> for a callsign and xprs.dev/<name>
     for a name, lowercase;
   - where the page is the map, the drawer comes up full on the group, not
     folded over the map (it was: the group opened behind the map);
@@ -75,8 +75,10 @@ def main():
               'Share link is offered, in the header')
         check(c.eval("!document.querySelector('[aria-label=\"Open in XPRS\"]')") is True,
               "no 'Open in XPRS' on a station's own page")
-        check(c.eval("groupLink('LISBOA')") == 'https://xprs.dev/in/lisboa',
-              'its link is xprs.dev/in/<name>', c.eval("groupLink('LISBOA')"))
+        check(c.eval("groupLink('LISBOA')") == 'https://xprs.dev/lisboa',
+              'its link is xprs.dev/<name>', c.eval("groupLink('LISBOA')"))
+        check(c.eval("groupLink('SERVER')") == 'https://xprs.dev/in/server',
+              'a group named like a page of the site keeps /in/', c.eval("groupLink('SERVER')"))
         if c.eval('mapui'):
             check(c.eval("document.body.getAttribute('data-sh')") == 'full',
                   'the map page: the drawer is up full on the group', c.eval("document.body.getAttribute('data-sh')"))
@@ -196,8 +198,8 @@ def main():
             c.eval("switchRoom('o:X5SUB1');sheetBack()")
             check(c.eval('curRoom') == 'o:X5ABCD', 'and a folder back to its group', c.eval('curRoom'))
         c.eval("openGeneral('X5ABCD')")
-        check(c.eval("groupLink('X5ABCD')") == 'https://xprs.dev/in/x5abcd',
-              'its link is xprs.dev/in/<x5 callsign>', c.eval("groupLink('X5ABCD')"))
+        check(c.eval("groupLink('X5ABCD')") == 'https://xprs.dev/x5abcd',
+              'its link is xprs.dev/<x5 callsign>', c.eval("groupLink('X5ABCD')"))
         shot(c, 'group-x5')
 
         # Reached through xprs.dev: the same group in the installed app.
