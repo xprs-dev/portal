@@ -50,7 +50,7 @@ window.XprsRns={
   connect:function(g){window.__gw.push(g);
     try{var t=JSON.parse(sessionStorage.getItem('gwTried')||'[]');t.push(g);sessionStorage.setItem('gwTried',JSON.stringify(t));}catch(e){}
     return /down/.test(g)?Promise.reject(new Error(g+' is down')):Promise.resolve(JSON.stringify({station:'X3MOCK'}));},
-  resolve:function(c){return Promise.resolve(JSON.stringify({rns:new Array(65).join('ab')}));},
+  resolve:function(c){return Promise.resolve(JSON.stringify({rns:/^X1(AWAY|FAR)$/.test(c)?null:new Array(65).join('ab')}));},
   open:function(){return Promise.resolve(true);},
   prove:function(){return Promise.resolve(JSON.stringify({identity:'t:identity f:X3MOCK k:npub1mock',session:'s',link:'l'}));},
   verify:function(){return JSON.stringify({ok:true,nick:''});},
@@ -286,6 +286,18 @@ try:
     c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1othr' % PORT})
     check(c.wait("(document.body.textContent||'').indexOf('X3MOCK is not X1OTHR')>=0", 40) and not c.eval("!!window.XPRS_REMOTE"),
           'an X3 another person administers is not taken for theirs', c.eval("document.body.textContent.slice(-400)"))
+    print('a person whose devices are off (phase 2)')
+    c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1away' % PORT})
+    check(c.wait(portal, 40) and c.eval("XPRS_REMOTE.kept") is True and c.eval("XPRS_REMOTE.station") == 'X3MOCK',
+          'the gateway\'s archiver that keeps their words opens for them',
+          [c.eval("XPRS_REMOTE&&XPRS_REMOTE.station"), c.eval("document.body.textContent.slice(-300)")])
+    check(c.wait(page + ".indexOf('Out on the boat')>=0", 15) and
+          c.eval("(document.querySelector('.person .kept')||{}).textContent||''").startswith('X3MOCK'),
+          'with what it keeps, and which archiver it is', c.eval(page))
+    c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1far' % PORT})
+    check(c.wait(portal, 40) and c.eval("XPRS_REMOTE.station") == 'X3FAR' and c.eval("XPRS_REMOTE.person") == 'X1FAR',
+          'one kept elsewhere opens on the archiver the gateway names in try',
+          [c.eval("window.XPRS_REMOTE&&XPRS_REMOTE.station"), c.eval("document.body.textContent.slice(-300)")])
 finally:
     c.close()
     station.terminate()

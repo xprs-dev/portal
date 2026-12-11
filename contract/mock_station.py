@@ -219,6 +219,15 @@ if os.environ.get('MOCK_PERSON'):
         ROWS.append({'id': 'p%05d' % _i, 'ts': _t - 600 + _i * 60, 'bearer': 'web', 'rssi': 0,
                      'from': 'X1WATT', 'to': '', 'type': _type, 'sig': 'verified', 'own': False,
                      'wire': _wire})
+    # X1AWAY's devices are off and this station keeps their words (XPRS.md
+    # 12.9); X1FAR's are kept elsewhere, named in `try`.
+    for _i, (_type, _wire) in enumerate([
+            ('identity', 't:identity f:X1AWAY ts:2026-12-11_08:00:00 nick:Away m:-'),
+            ('status', 't:status f:X1AWAY ts:2026-12-11_08:10:00 m:Out on the boat')]):
+        ROWS.append({'id': 'a%05d' % _i, 'ts': _t - 7200 + _i * 60, 'bearer': 'rns', 'rssi': 0,
+                     'from': 'X1AWAY', 'to': '', 'type': _type, 'sig': 'verified', 'own': False,
+                     'wire': _wire})
+KEEPERS = {'X1FAR': ['X3FAR']} if os.environ.get('MOCK_PERSON') else {}
 SETTINGS = {'local_private': True, 'who_may_post': 'everyone', 'who_may_alert': 'moderators',
             'reach_alerts': 'regional', 'reach_posts': 'regional', 'reach_chat': 'global',
             'follow': '', 'peers_mode': 'open', 'peers': '',
@@ -533,6 +542,9 @@ class H(BaseHTTPRequestHandler):
                 ans['group'] = group
             if CURSOR:
                 ans['cursor'] = str(mark)
+            # One callsign asked: the archivers that keep it (API-HTTP.md `try`).
+            if call and ',' not in call:
+                ans['try'] = KEEPERS.get(call, [])
             self._send(200, ans)
         elif u.path.startswith('/api/xprs/file/'):
             ref = u.path[len('/api/xprs/file/'):]
