@@ -52,7 +52,7 @@ window.XprsRns={
     return /down/.test(g)?Promise.reject(new Error(g+' is down')):Promise.resolve(JSON.stringify({station:'X3MOCK'}));},
   resolve:function(c){return Promise.resolve(JSON.stringify({rns:new Array(65).join('ab')}));},
   open:function(){return Promise.resolve(true);},
-  prove:function(){return Promise.resolve('proof');},
+  prove:function(){return Promise.resolve(JSON.stringify({identity:'t:identity f:X3MOCK k:npub1mock',session:'s',link:'l'}));},
   verify:function(){return JSON.stringify({ok:true,nick:''});},
   api:function(m,p,q,b,c,h){window.__api.push(m+' '+p);
     var qs=new URLSearchParams(JSON.parse(q||'{}')).toString();
@@ -149,6 +149,7 @@ site = ThreadingHTTPServer(('127.0.0.1', PORT), H)
 Thread(target=site.serve_forever, daemon=True).start()
 env = dict(os.environ)
 env['MOCK_FORUM'] = '1'
+env['MOCK_PERSON'] = '1'
 station = subprocess.Popen([sys.executable, os.path.join(ROOT, 'contract', 'mock_station.py'), str(MOCK)], env=env)
 time.sleep(1)
 c = Cdp(BROWSER, PROF)
@@ -265,6 +266,26 @@ try:
     check(c.eval("document.getElementById('instbtn').style.display") == '', 'the menu offers Install as an app')
     c.eval("window.__said='';window.alert=function(t){window.__said=t;};installApp()")
     check(not ios or 'Add to Home Screen' in (c.eval("window.__said") or ''), 'and says how', c.eval("window.__said"))
+
+    print('a person (xprs.dev/<x1>)')
+    c.send('Emulation.setUserAgentOverride', {'userAgent': ''})
+    c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1watt' % PORT})
+    check(c.wait(portal, 30), 'the X3 the person administers answers for them', c.eval("document.body.innerText.slice(0,300)"))
+    check(c.eval("XPRS_REMOTE.person") == 'X1WATT' and c.eval("XPRS_REMOTE.station") == 'X3MOCK',
+          'the portal opens on the X3, for the X1', [c.eval("XPRS_REMOTE.person"), c.eval("XPRS_REMOTE.station")])
+    page = "document.getElementById('msgs').innerText"
+    check(c.wait(page + ".indexOf('Brito')>=0", 15), 'it leads with their name', c.eval(page))
+    txt = c.eval(page) or ''
+    check('Radio, maps and mesh things.' in txt and 'sections:' not in txt and 'recommend:' not in txt,
+          'their home text, without its layout lines', txt[:400])
+    order = [txt.lower().find(w) for w in ('radio, maps', 'first light', 'on the hill', 'x1arkl')]
+    check(all(i >= 0 for i in order) and order == sorted(order), 'the sections in the order the home text says', order)
+    check(c.eval("!!document.querySelector('#personroom.on')"), 'and their page is the room on the list')
+    check(c.eval("[].some.call(document.querySelectorAll('.person button'),function(b){return b.textContent==='Message';})"),
+          'a visitor may write to them')
+    c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1othr' % PORT})
+    check(c.wait("(document.body.textContent||'').indexOf('X3MOCK is not X1OTHR')>=0", 40) and not c.eval("!!window.XPRS_REMOTE"),
+          'an X3 another person administers is not taken for theirs', c.eval("document.body.textContent.slice(-400)"))
 finally:
     c.close()
     station.terminate()

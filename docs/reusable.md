@@ -332,3 +332,15 @@ m/sig/via last), `xpCanon(w)` (what is signed and identified), `xpGet(w,k)`,
 `xpWithout(o,keys)`. Signing (`signAny`, `signP`, `galSign`, `nostrSignWire`)
 takes the JSON-form object. Never glue `'t:x f:'+...` or split on `' m:'`;
 test/packet_test.js holds the codec to every packet in the spec corpus.
+
+## A person's page (2026-12-11)
+
+`personOf(call, rows)` turns one callsign's history rows (`kind=identity,status,blog`,
+`call=`) into `{nick, pic, statuses, posts, home}`; `personHome(text)` reads
+the layout lines a home text starts with (`sections:`, `recommend:`), ending
+a line at U+2028/U+2029 as XPRS.md 4.11 writes it; `personHtml(p)` draws
+them with `blogCard` and `mdHtml`. Opened as the room `p:<X1>`, from
+`#p=<X1>` or the shell's `XPRS_REMOTE.person` (`personFromAddress`). Any view
+of "what this archiver keeps of one person" reuses `personOf` rather than
+filtering rows again. The shell's `ownedBy(proof, x3, nonce)` is the check
+that an X3 answering for an X1 is that person's (its proof, then `admin`).

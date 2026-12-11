@@ -204,6 +204,21 @@ def forum_topics(room):
 # /api/admin (the rules are WebChatApi's, tested in the core; this answers
 # the shapes). MOCK_REMOTE makes every visitor one from the internet.
 ADMIN = {'call': None}
+# MOCK_PERSON: this station is X1WATT's own X3 (its administrator), keeping
+# what a Homepage shows (app/docs/plan-homepage.md): the person's identity,
+# their home text with its layout lines, a status and a post.
+if os.environ.get('MOCK_PERSON'):
+    ADMIN['call'] = 'X1WATT'
+    _t = int(time.time())
+    for _i, (_type, _wire) in enumerate([
+            ('identity', 't:identity f:X1WATT ts:2026-12-11_09:00:00 nick:Brito m:-'),
+            ('blog', 't:blog f:X1WATT ts:2026-12-11_09:10:00 title:home '
+                     'm:sections: home, blog, status, recommends\u2028recommend: X1ARKL\u2029Radio, maps and *mesh* things.'),
+            ('status', 't:status f:X1WATT ts:2026-12-11_09:20:00 m:On the hill with the T-Deck'),
+            ('blog', 't:blog f:X1WATT ts:2026-12-11_09:30:00 title:first-light tag:radio m:The antenna works.')]):
+        ROWS.append({'id': 'p%05d' % _i, 'ts': _t - 600 + _i * 60, 'bearer': 'web', 'rssi': 0,
+                     'from': 'X1WATT', 'to': '', 'type': _type, 'sig': 'verified', 'own': False,
+                     'wire': _wire})
 SETTINGS = {'local_private': True, 'who_may_post': 'everyone', 'who_may_alert': 'moderators',
             'reach_alerts': 'regional', 'reach_posts': 'regional', 'reach_chat': 'global',
             'follow': '', 'peers_mode': 'open', 'peers': '',
