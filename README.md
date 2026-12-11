@@ -371,6 +371,13 @@ back as posts, never fragments. An author withdraws their own post, a
 room moderator deletes any. The administrator picks the kind when creating a
 room. The mock serves a forum room with `MOCK_FORUM=1`.
 
+A closed group may list other groups as its folders (XPRS.md 10.2): the
+station sends them with the group's record (`subs`), and the page opens such a
+group on a list, General (the group's own messages) and then each folder,
+with no message box until one is chosen. The mock serves one, Embaixada
+(`X5EMB0`) with Forum and Eventos, with `MOCK_GROUPS=1`; anybody with a
+session is a member there.
+
 A room can be shared between stations (XPRS.md 10.10.1). In Administration
 the owner ticks "Shared with other stations" on a room and names the peer
 stations, or leaves the list empty to let any station mirror a public room;

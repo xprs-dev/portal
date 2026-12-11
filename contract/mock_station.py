@@ -118,6 +118,33 @@ def room_json(call, who, admin):
         for r, k in (('member', 'members'), ('mod', 'moderators'), ('invited', 'invited')):
             j[k] = sorted(c for (g, c), v in ROOM_ROLES.items() if g == call and v == r)
     return j
+# MOCK_GROUPS: a closed group with folders (XPRS.md 10.2), as a station that
+# holds its roster answers it: the group's record carries `subs`, each folder
+# a group of its own. Anybody with a session is a member, so the page lets
+# them write.
+GROUPS = {}
+if os.environ.get('MOCK_GROUPS'):
+    GROUPS['X5EMB0'] = {'name': 'Embaixada', 'subs': ['X5EMB1', 'X5EMB2']}
+    GROUPS['X5EMB1'] = {'name': 'Forum', 'subs': []}
+    GROUPS['X5EMB2'] = {'name': 'Eventos', 'subs': []}
+    for i, (who, words) in enumerate([('X1RD89', 'Bem-vindos à Embaixada!'),
+                                      ('X1QZ3N', 'Olá a todos'),
+                                      ('X1RD89', 'As pastas estão em baixo')]):
+        ROWS.append({'id': 'e%05x' % i, 'ts': int(time.time()) - 3600 + i * 60, 'bearer': 'lan',
+                     'rssi': 0, 'from': who, 'to': 'X5EMB0', 'type': 'message', 'sig': 'verified',
+                     'own': False, 'wire': 't:message f:%s d:X5EMB0 ts:2026-12-11_08:%02d:00 m:%s' % (who, i, words)})
+
+
+def group_record(g, who):
+    rec = {'state': 'open', 'verified': True, 'name': GROUPS[g]['name'],
+           'n': sum(1 for r in ROWS if r['to'] == g),
+           'role': 'member' if who else 'none'}
+    if GROUPS[g]['subs']:
+        rec['subs'] = [{'g': c, 'name': GROUPS[c]['name'],
+                        'n': sum(1 for r in ROWS if r['to'] == c)} for c in GROUPS[g]['subs']]
+    return rec
+
+
 if os.environ.get('MOCK_FORUM'):
     # A forum room (XPRS.md 18.5) with a topic and a comment on it.
     ROOMS['X5F0RM'] = {'name': 'Radio', 'about': 'antennas and such', 'kind': 'forum',
@@ -443,7 +470,11 @@ class H(BaseHTTPRequestHandler):
             # a visitor from the internet is told so, with no rows.
             if room == 'local' and not LOCAL and SETTINGS['local_private']:
                 return self._send(200, {'ok': True, 'count': 0, 'held': 0, 'rows': [], 'private': True})
-            if room in ROOMS:
+            group = None
+            if room in GROUPS:
+                group = group_record(room, SESSIONS.get((q.get('session') or [''])[0]))
+                rows = [r for r in rows if r['to'] == room]
+            elif room in ROOMS:
                 tok = (q.get('session') or [''])[0]
                 who = SESSIONS.get(tok)
                 if ROOMS[room]['visibility'] == 'private' and who != ADMIN['call'] \
@@ -483,6 +514,8 @@ class H(BaseHTTPRequestHandler):
             ans = {'ok': True, 'count': len(rows), 'held': len(ROWS),
                    'time': 'synced', 'rows': rows,
                    'moderation': {'removed': REMOVED, 'away': AWAY}}
+            if group:
+                ans['group'] = group
             if CURSOR:
                 ans['cursor'] = str(mark)
             self._send(200, ans)
@@ -783,6 +816,12 @@ class H(BaseHTTPRequestHandler):
             if ' d:X5' in wire:
                 f = wire.split(' f:')[1].split(' ')[0]
                 g = wire.split(' d:')[1].split(' ')[0]
+                if g in GROUPS:
+                    SENT.append(wire)
+                    ROWS.append({'id': 'g%05x' % len(SENT), 'ts': int(time.time()), 'bearer': 'lan',
+                                 'rssi': 0, 'from': f, 'to': g, 'type': wire[2:wire.index(' ')],
+                                 'sig': 'verified', 'own': False, 'wire': wire})
+                    return self._send(200, {'ok': True, 'id': 'g%05x' % len(SENT), 'wire': wire})
                 m = ROOMS.get(g)
                 if m is None:
                     return self._send(404, {'ok': False, 'error': 'no such room'})
