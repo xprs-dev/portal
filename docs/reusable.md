@@ -344,3 +344,11 @@ them with `blogCard` and `mdHtml`. Opened as the room `p:<X1>`, from
 of "what this archiver keeps of one person" reuses `personOf` rather than
 filtering rows again. The shell's `ownedBy(proof, x3, nonce)` is the check
 that an X3 answering for an X1 is that person's (its proof, then `admin`).
+
+When the person's devices are off (phase 2): the shell's `keptBy(gatewayX3, g)`
+finds an archiver that keeps a callsign (the gateway's own when it holds their
+posts, else the history answer's `try`, raced with `race`), and
+`preferMine(own, other)` gives a promise a head start (`MINE_FIRST_MS`) before
+a second one is started, the first proven winning. Any "this one, else
+whoever keeps it" reach reuses the two; `personOf`'s `newest` is the age a
+page shows for what an archiver holds.
