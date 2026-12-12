@@ -154,7 +154,9 @@ station = subprocess.Popen([sys.executable, os.path.join(ROOT, 'contract', 'mock
 time.sleep(1)
 c = Cdp(BROWSER, PROF)
 portal = "!!window.XPRS_REMOTE&&!!document.getElementById('txt')"
-drawn = "document.getElementById('msgs').textContent.indexOf('hello from the mock')>=0"
+# The page opens in Global; the mock's message is in Local.
+drawn = ("(window.curRoom&&curRoom!=='local'&&typeof switchRoom==='function'&&switchRoom('local'),"
+         "document.getElementById('msgs').textContent.indexOf('hello from the mock')>=0)")
 
 
 def aeval(expr):
@@ -278,10 +280,10 @@ try:
     txt = c.eval(page) or ''
     check('Radio, maps and mesh things.' in txt and 'sections:' not in txt and 'recommend:' not in txt,
           'their home text, without its layout lines', txt[:400])
-    order = [txt.lower().find(w) for w in ('radio, maps', 'first light', 'on the hill', 'x1arkl')]
-    check(all(i >= 0 for i in order) and order == sorted(order), 'the sections in the order the home text says', order)
+    order = c.eval("[].map.call(document.querySelectorAll('.pp-spaces .pp-tile b'),function(b){return b.textContent;})")
+    check(order == ['About', 'Writing', 'Updates', 'People'], 'the sections in the order the home text says', order)
     check(c.eval("!!document.querySelector('#personroom.on')"), 'and their page is the room on the list')
-    check(c.eval("[].some.call(document.querySelectorAll('.person button'),function(b){return b.textContent==='Message';})"),
+    check(c.eval("[].some.call(document.querySelectorAll('.pp-acts button'),function(b){return b.textContent==='Message';})"),
           'a visitor may write to them')
     c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1othr' % PORT})
     check(c.wait("(document.body.textContent||'').indexOf('X3MOCK is not X1OTHR')>=0", 40) and not c.eval("!!window.XPRS_REMOTE"),
@@ -292,7 +294,7 @@ try:
           'the gateway\'s archiver that keeps their words opens for them',
           [c.eval("XPRS_REMOTE&&XPRS_REMOTE.station"), c.eval("document.body.textContent.slice(-300)")])
     check(c.wait(page + ".indexOf('Out on the boat')>=0", 15) and
-          c.eval("(document.querySelector('.person .kept')||{}).textContent||''").startswith('X3MOCK'),
+          c.eval("(document.querySelector('.pp-kept')||{}).textContent||''").startswith('X3MOCK'),
           'with what it keeps, and which archiver it is', c.eval(page))
     c.send('Page.navigate', {'url': 'http://127.0.0.1:%d/in/x1far' % PORT})
     check(c.wait(portal, 40) and c.eval("XPRS_REMOTE.station") == 'X3FAR' and c.eval("XPRS_REMOTE.person") == 'X1FAR',

@@ -353,6 +353,19 @@ a second one is started, the first proven winning. Any "this one, else
 whoever keeps it" reach reuses the two; `personOf`'s `newest` is the age a
 page shows for what an archiver holds.
 
+Several devices (2026-12-12): the shell's `theirs(v, g)` runs after the
+person's own device won. When that device hosts no rooms, it asks it for the
+person (`try`) and opens the first station that proves to be theirs
+(`/api/admin`) and hosts rooms, over its named link (`NAMED`). `roomsAt(c)`
+counts the rooms a station lists, and `json(r)` parses a link answer.
+
+Files from any holder: on a file 404 the shell's `elsewhere(a, h, r)` reads
+the same reference from each station named in `try`, keeping a 206/413 or a
+200 whose hash checks (`sameHash`). `byParts(path)` reads a file larger than
+`fileMax` by `Range:` and checks the whole. In the page, `galRead(call, cb)`
+and `galTopics(call, cb)` read a collection room's items and folder names,
+for Gallery, Music, Library and the person page alike.
+
 ## A person's place (`chat_page.html`, the `pp*` functions)
 
 - `ppWords(s, file)`: a protocol label or a file name as a person writes it
