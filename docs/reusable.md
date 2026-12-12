@@ -352,3 +352,22 @@ posts, else the history answer's `try`, raced with `race`), and
 a second one is started, the first proven winning. Any "this one, else
 whoever keeps it" reach reuses the two; `personOf`'s `newest` is the age a
 page shows for what an archiver holds.
+
+## A person's place (`chat_page.html`, the `pp*` functions)
+
+- `ppWords(s, file)`: a protocol label or a file name as a person writes it
+  (`what-i-carry-on-a-hike` → "What I carry on a hike", `hike-to-the-ridge.gpx`
+  → "Hike to the ridge"). Titles on the wire are lowercase labels (XPRS.md
+  18.1), so anything that shows one uses this, not `galName` (which title-cases
+  album names).
+- `personShow()`: the one way the person page is drawn. It also asks for the
+  person's photos, music and documents at most once a minute. A new path that
+  redraws the page calls it, never `personHtml` directly.
+- `ppWhoLoad(calls, done)` / `ppWho`: names and pictures for a list of
+  callsigns, from each one's newest identity, asked once per visit and only
+  while the list is on screen. Reuse it for any list of people.
+- `personTitle()` + `roomSub()` + `sheetBack()` → `ppBack()`: an inner view of
+  a room named in the drawer's own header, whose back arrow walks the inner
+  views first. That's the shape for any room with sub-screens.
+- `body.visit`: a room that should read as a page on a wide screen gets a
+  wider panel (`sheetDraw`).
