@@ -342,6 +342,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;
 .pp-av{width:112px;height:112px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;
   margin:0 auto;border:4px solid var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.45);
   color:#fff;font:700 44px/1 system-ui,-apple-system,sans-serif}
+/* A drawn face: pixel art with no background of its own. */
+.pp-av.drawn,.pp-people i.pic img.drawn{image-rendering:pixelated;background:var(--panel);padding:14px;box-sizing:border-box;object-fit:contain}
+.pp-people i.pic img.drawn{padding:8px}
 .pp-id h1{font:700 27px/1.2 system-ui,-apple-system,sans-serif;margin:14px 0 6px;letter-spacing:-.01em}
 .pp-meta{color:var(--muted);font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:6px}
 .pp-call{font-family:ui-monospace,monospace;letter-spacing:.04em}
@@ -354,17 +357,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;
 .pp-btn:hover{background:var(--field)}.pp-btn:active{transform:scale(.97)}
 .pp-btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .pp-btn.main:hover{filter:brightness(1.06)}
-.pp-spaces{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 6px;margin:30px 14px 8px;padding:22px 8px 18px;
-  background:var(--panel);border:1px solid var(--line);border-radius:24px}
-.pp-tile{background:none;border:0;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;
-  gap:8px;font:500 12.5px system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+.pp-spaces{display:flex;gap:2px;margin:26px 0 6px;padding:12px 10px;overflow-x:auto;scrollbar-width:none;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);justify-content:safe center}
+.pp-spaces::-webkit-scrollbar{display:none}
+.pp-spaces{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 36px),transparent);
+  mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 36px),transparent)}
+.pp-tile{background:none;border:0;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;
+  gap:6px;font:500 11.5px system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;
+  flex:0 0 auto;min-width:66px;padding:6px 4px;border-radius:12px}
+.pp-tile:hover{color:var(--text);background:var(--hover)}
 .pp-tile b{font-weight:500}
-.pp-ic{width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;flex:none;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.35);transition:transform .15s}
-.pp-ic.sm{width:38px;height:38px;border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
-.pp-ic svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pp-ic.sm svg{width:20px;height:20px}
-.pp-tile:hover .pp-ic{transform:translateY(-2px)}.pp-tile:active .pp-ic{transform:scale(.94)}
+.pp-ic{width:28px;height:28px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--text)}
+.pp-ic.sm{width:38px;height:38px;border-radius:11px;border:1px solid var(--line)}
+.pp-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pp-ic.sm svg{width:19px;height:19px}
+.pp-tile:active .pp-ic{transform:scale(.92)}
 .pp-shelf{margin:30px 14px 0}
 .pp-shelf-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 12px}
 .pp-shelf-h h2{font:700 18px system-ui,-apple-system,sans-serif}
@@ -397,7 +404,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;
 .pp-grow small{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-chev{color:var(--dim);font-size:20px;flex:none}
 .pp-playbtn{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
-  background:var(--accent-soft);color:var(--accent)}
+  border:1px solid var(--line);color:var(--text)}
 .pp-playbtn svg{width:16px;height:16px;fill:currentColor;margin-left:2px}
 .pp-room{display:flex;align-items:center;gap:14px;width:100%;padding:16px;margin-bottom:10px;color:var(--text);
   text-align:left;cursor:pointer;font:inherit}
@@ -799,7 +806,6 @@ body.mapui.wide.railed #mapbg .leaflet-top.leaflet-left{left:90px}
 body.mapui.wide #mapbg .leaflet-bottom{bottom:0}
 body.mapui.wide.visit:not(.railed) #content,body.mapui.wide.visit:not(.railed) #tabs{width:min(760px,64vw)}
 body.mapui.wide.visit:not(.railed) #mapbg .leaflet-top.leaflet-left{left:calc(min(760px,64vw) + 28px)}
-body.visit .pp-spaces{max-width:520px;margin-left:auto;margin-right:auto}
 /* A conversation on a phone is the whole screen, as a messaging app's is
    (body.focus, sheetDraw): its own bar on top with its name, the messages,
    the composer at the bottom. The station's header, the drawer's handle,
@@ -1034,6 +1040,7 @@ img.shot{max-width:100%;image-rendering:pixelated;border:1px solid var(--border)
 "use strict";
 /*CRYPTO*/
 /*PACKET*/
+/*FACES*/
 /*SEAL*/
 /*NOSTR*/
 /*MD*/
@@ -5898,8 +5905,7 @@ var PERSON_OF={home:['about'],status:['updates'],blog:['writing'],forum:['forum'
   files:['photos','music','documents'],following:['people'],recommends:['people']};
 var PERSON_ROOMKIND={photos:'gallery',music:'music',documents:'library'};
 function ppIcon(s,big){var a=PERSON_SPACES[s];
-  return '<span class="pp-ic'+(big?'':' sm')+'" style="background:linear-gradient(150deg,'+a.c[0]+','+a.c[1]+')">'+
-    '<svg viewBox="0 0 24 24">'+a.svg+'</svg></span>';}
+  return '<span class="pp-ic'+(big?'':' sm')+'"><svg viewBox="0 0 24 24">'+a.svg+'</svg></span>';}
 /* Markdown as plain words, for an excerpt. */
 function ppPlain(md){
   return String(md||'').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1')
@@ -5993,8 +5999,7 @@ function ppHome(p,sp){
     (cover?'<div class="pp-cover-img" style="background-image:url(\''+esc(fileUrl(cover.prev))+'\')"></div>':'')+'</div>'+
     '<div class="pp-id">'+
     (p.pic?'<img class="pp-av" alt="" src="'+esc(fileUrl(p.pic))+'">':
-      '<span class="pp-av" style="background:linear-gradient(150deg,hsl('+hue+',55%,55%),hsl('+((hue+40)%360)+',60%,38%))">'+
-      esc((p.nick||p.call.slice(2)).charAt(0).toUpperCase())+'</span>')+
+      '<img class="pp-av drawn" alt="" src="'+faceUrl(p.call)+'">')+
     '<h1>'+esc(personName(p))+'</h1>'+
     '<div class="pp-meta">'+(p.newest?'<span class="pp-dot'+(age<900?' on':'')+'"></span>'+
       (age<900?'Here now':'Active '+esc(ago(age))+' ago')+' · ':'')+'<span class="pp-call">'+esc(p.call)+'</span></div>'+
@@ -6003,8 +6008,7 @@ function ppHome(p,sp){
     '<button class="pp-btn" onclick="sharePerson(\''+esc(p.call)+'\')" title="'+esc(groupLink(p.call))+'">Share</button></div>'+
     '</div>';
   if(sp.order.length){
-    var n=sp.order.length,cols=n<=4?n:(n%4===0||n%4===3)?4:(n%3===0||n%3===2)?3:4;
-    h+='<div class="pp-spaces" style="grid-template-columns:repeat('+Math.max(cols,3)+',1fr)">'+sp.order.map(function(k){
+    h+='<div class="pp-spaces">'+sp.order.map(function(k){
       return '<button class="pp-tile" onclick="personTap(\''+k+'\')">'+ppIcon(k,true)+
         '<b>'+PERSON_SPACES[k].name+'</b></button>';}).join('')+'</div>';
   }else h+='<p class="pp-quiet">Nothing shared here yet.</p>';
@@ -6049,7 +6053,7 @@ function ppPostCard(b){
 }
 function ppTrack(x){
   return '<button class="pp-row" onclick="personAlbum(\''+esc(x.room)+'\',\''+esc(x.ev)+'\')">'+
-    '<span class="pp-note">♪</span><span class="pp-grow"><b>'+esc(ppWords(x.name||x.cap||'Track',true))+'</b>'+
+    ppIcon('music',false)+'<span class="pp-grow"><b>'+esc(ppWords(x.name||x.cap||'Track',true))+'</b>'+
     '<small>'+esc(galName(x.album||''))+(x.size?' · '+esc(x.size):'')+'</small></span>'+
     '<span class="pp-playbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>';
 }
@@ -6080,10 +6084,9 @@ function ppWhoLoad(calls,done){
 }
 function ppPeople(title,calls){
   if(!calls.length)return '';
-  return '<h2 class="pp-sub">'+title+'</h2><div class="pp-people">'+calls.map(function(c){var hue=ppHue(c),w=ppWho[c]||{};
+  return '<h2 class="pp-sub">'+title+'</h2><div class="pp-people">'+calls.map(function(c){var w=ppWho[c]||{};
     var face=w.pic?'<i class="pic"><img alt="" loading="lazy" src="'+esc(fileUrl(w.pic))+'"></i>':
-      '<i style="background:linear-gradient(150deg,hsl('+hue+',50%,52%),hsl('+((hue+40)%360)+',55%,34%))">'+
-      esc((w.nick||c.slice(2)).slice(0,w.nick?1:2).toUpperCase())+'</i>';
+      '<i class="pic"><img class="drawn" alt="" src="'+faceUrl(c)+'"></i>';
     return '<a href="'+esc(groupLink(c))+'">'+face+'<span>'+esc(w.nick||c)+'</span>'+(w.nick?'<small>'+esc(c)+'</small>':'')+'</a>';}).join('')+'</div>';
 }
 /* ---- a space on its own screen -------------------------------------------- */

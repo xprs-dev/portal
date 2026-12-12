@@ -371,3 +371,12 @@ page shows for what an archiver holds.
   views first. That's the shape for any room with sub-screens.
 - `body.visit`: a room that should read as a page on a wide screen gets a
   wider panel (`sheetDraw`).
+
+## Drawn pictures (`page/xprs_faces.js`)
+
+`faceSvg(seed, name)` / `faceUrl(seed, name)`: the face, animal, bot,
+antenna or balloon the app draws for a callsign (a port of the app's
+`generated_avatar.dart`, checked SVG for SVG by `test/faces_test.js`).
+Anywhere the page shows somebody without a picture of their own, it uses
+this, never initials or a colour of its own. Show it with
+`image-rendering:pixelated`, since it's pixel art with no background.
