@@ -358,6 +358,11 @@ person's own device won. When that device hosts no rooms, it asks it for the
 person (`try`) and opens the first station that proves to be theirs
 (`/api/admin`) and hosts rooms, over its named link (`NAMED`). `roomsAt(c)`
 counts the rooms a station lists, and `json(r)` parses a link answer.
+`hersAmong(cs, g, rooms)` is the one check that a station is the person's
+own device (its `/api/admin` is the person, optionally hosting rooms), and
+`x3sIn(d, not)` takes the X3s an answer's `try` names. `keptBy` asks them
+before settling on an archiver's copy: the gateway can resolve a person to
+an install they no longer run.
 
 Files from any holder: on a file 404 the shell's `elsewhere(a, h, r)` reads
 the same reference from each station named in `try`, keeping a 206/413 or a
