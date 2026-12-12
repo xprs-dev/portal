@@ -20,7 +20,7 @@ const pick = name => {
   return page.slice(i, j + 1);
 };
 const api = new Function('window', crypto + packet + pick('wireId') + pick('baseCall') +
-  pick('blogPosts') + 'return {blogPosts};')({});
+  pick('blogPosts') + 'return {blogPosts, wireId};')({});
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -128,4 +128,23 @@ const sp = md.splitParts(LONG_HEAD, long);
 check(sp.parts && sp.parts.length > 1 && sp.parts.join(' ') === long, 'a split post rejoins to the same text, separators and all');
 check(md.splitParts(LONG_HEAD, long + (' word').repeat(400)).why,
       'past nine packets it says why');
+
+// A withdrawal (7.8.2) names the whole post: the id of the parts rejoined
+// (7.6), never a part's. Only its author's withdrawal counts.
+{
+  const parts = [
+    row(1797011580, 't:blog f:X19M02 ts:2026-12-11_17:53:00 title:radio n:1/2 m:I build radio'),
+    row(1797011580, 't:blog f:X19M02 ts:2026-12-11_17:53:00 title:radio n:2/2 m:stations.'),
+  ];
+  const whole = api.blogPosts(parts)[0];
+  check(whole && whole.id === api.wireId('t:blog f:X19M02 ts:2026-12-11_17:53:00 title:radio m:I build radio stations.'),
+        'a split post is named by its rejoined packet (' + (whole && whole.id) + ')');
+  const byOther = api.blogPosts(parts.concat([row(1797011600, 't:blog f:X1BOA3 ts:2026-12-11_17:53:20 r:' + whole.id + ' remove:blog')]));
+  check(byOther.length === 1, 'somebody else cannot withdraw it');
+  const partId = api.wireId(parts[0].wire);
+  const byPart = api.blogPosts(parts.concat([row(1797011600, 't:blog f:X19M02 ts:2026-12-11_17:53:20 r:' + partId + ' remove:blog')]));
+  check(byPart.length === 1, 'a withdrawal naming a part withdraws nothing');
+  const gone = api.blogPosts(parts.concat([row(1797011600, 't:blog f:X19M02 ts:2026-12-11_17:53:20 r:' + whole.id + ' remove:blog')]));
+  check(gone.length === 0, 'its author withdrawing the whole post hides it');
+}
 process.exit(fails ? 1 : 0);
