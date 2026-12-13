@@ -389,6 +389,14 @@ for Gallery, Music, Library and the person page alike.
   views first. That's the shape for any room with sub-screens.
 - `body.visit`: a room that should read as a page on a wide screen gets a
   wider panel (`sheetDraw`).
+- `ppCoverMap(pos)`: a still, faded piece of the station's own hosted map
+  (`mapWorld`, `mapLibs`, `mapRanges`, as the Map view) around a `mapPos`
+  place, one Leaflet map moved into each redraw (`#ppcovermap` placeholder).
+  A blurred square fills the width; an exact place is zoom 13. Reuse it for
+  any backdrop that shows where somebody is; map-only, so it sits between
+  the MAP markers and does nothing with NOMAP.
+- `personOf` keeps a person's own announcements only: a `t:status` with `r:`
+  or `root:` is a reply or a quote (XPRS.md 7.4, 7.5.1), not an update.
 
 ## Drawn pictures (`page/xprs_faces.js`)
 
