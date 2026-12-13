@@ -148,6 +148,15 @@ extension in `GAL_ICONS`), `galCover(name,glyph)` a deterministic cover where
 there is no picture, `galView` the full-screen viewer, `galPlayerBar`/`galPlay`
 the music player. A fourth kind is one `GAL_KINDS` entry plus its view branch.
 
+A torrent (`torDraw`, XPRS.md 10.11) reuses the same pieces when most of its
+files are pictures (`torPhotos`; `torPic` is the Gallery's notion of a
+picture or a film): its folders are event cards (`galcard`/`galover`, the
+first picture the cover, `galCover` when none, `torCount` the Gallery's
+"N photos · N films"), the pictures a `galphotos` grid, and `torView(k)`
+opens `galView` on them by handing it a one-folder `galRows` marked
+`torrent` (no likes, no author: a torrent's files are not posts). Other
+files stay the list below.
+
 `tool/seed_collections.py` fills a station's collections from a manifest
 through the page itself (headless Chromium), signing with a given signer
 (`xprs-server sign`): demo content, or a migration.
