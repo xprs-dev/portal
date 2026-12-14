@@ -404,6 +404,16 @@ for Gallery, Music, Library and the person page alike.
   A blurred square fills the width; an exact place is zoom 13. Reuse it for
   any backdrop that shows where somebody is; map-only, so it sits between
   the MAP markers and does nothing with NOMAP.
+- `mapWorldKept()` / `mapWorldKeep(w)`: the world map drawn last, whichever
+  station named it. `mapWorld` hands it over before the station is known
+  (xprs.dev reaches it meanwhile). A reference names its bytes, and the
+  parts already read are in IndexedDB (`mapKeepGet`), so a return visit draws
+  at once. Any map that must show before the network answers starts from it.
+- `mapToPerson(call, pos)`: the whole-page map turned to a person, about
+  500 km across, once per opening of their page. The place comes from their
+  profile, else the map's own rows, else the place kept from the last visit
+  (`xprs.in.mappeople`). The panel's side is left out of the view
+  (fitBounds padding from `#content`). Reuse it to show where anyone is.
 - `personOf` keeps a person's own announcements only: a `t:status` with `r:`
   or `root:` is a reply or a quote (XPRS.md 7.4, 7.5.1), not an update.
 
