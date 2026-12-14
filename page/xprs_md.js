@@ -81,6 +81,11 @@ function mdInline(s,opts){
    * "**https://a.org**" is a bold link. */
   s=s.replace(/\bhttps?:\/\/[^\s<>"'()\u0000]+[^\s<>"'().,;:!?*_~\u0000]/gi,function(u){
     return put('<a href="'+mdEsc(u)+'" target="_blank" rel="noopener nofollow">'+mdEsc(u)+'</a>');});
+  /* Meshtastic people name each other by node id, @!92550b8c (the node
+   * MT92550B8C, XPRS.md 3.2), or by the default short name, its last four
+   * digits: @0b8c, passed as written (only the room knows whose it is). */
+  if(opts.mention)s=s.replace(/(^|[^A-Za-z0-9_@])@(?:!([0-9a-fA-F]{8})|((?=[a-fA-F]{0,3}[0-9])[0-9a-fA-F]{4}))(?![A-Za-z0-9_])/g,
+    function(_,pre,id,sh){return pre+put(opts.mention(id?'MT'+id.toUpperCase():sh));});
   if(opts.mention)s=s.replace(/(^|[^A-Za-z0-9_@])@([A-Z0-9][A-Z0-9\/-]*[A-Z0-9]|[A-Z0-9])(?![a-z])/g,
     function(_,pre,c){return pre+put(opts.mention(c));});
   if(opts.group)s=s.replace(/(^|[^A-Za-z0-9_#&])#([A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?)(?![A-Za-z0-9])/g,
