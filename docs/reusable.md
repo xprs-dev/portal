@@ -456,9 +456,12 @@ page stays as it was.
   phone).
 - `XprsTg.keep(k, v)` / `XprsTg.kept(k, cb)`: Telegram's SecureStorage
   (DeviceStorage where there is none), Bot API 9.0+.
-- The person's own key inside Telegram (`tgKeyAsk`, `tgKeyWrite`,
-  `tgKeyTake`, `tgKeyUse` in `chat_page.html`, map build only): asks the
-  station who states `TG<id>`, then that person's phone through a private
-  message carrying a sealed `.xkey` file; the phone answers with the key
-  sealed to a throwaway key (core `XprsKeyHandover`). No answer: the page
-  keeps its own key, silently. Another Mini App reuses these as they are.
+- The person's own key inside Telegram (`tgKeyAsk`, `tgKeySend`,
+  `tgKeyTake`, `tgKeyUse`, `tgBar`, `tgLinkButton` in `chat_page.html`, map
+  build only): asks the station who states `TG<id>`, then that person's
+  phone with a split message (`idtype:telegram`, the launch sealed once, the
+  signature only on the last part, so the other parts carry the most). The
+  phone answers with a sealed message: the key (it must match the person's
+  callsign) or a reason. A bar at the top shows "Getting your identity...",
+  the reason or "did not answer" with Retry; Accounts has "Get my identity
+  from my phone". The page's own key is dropped once the person's is in.
