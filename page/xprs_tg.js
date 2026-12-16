@@ -18,7 +18,10 @@
                                         handed to Telegram, Back calls fn
      XprsTg.paint(header, bar, back)    Telegram's header and bottom bar in
                                         the page's colours ('#rrggbb'), its
-                                        Back button shown when back is true */
+                                        Back button shown when back is true
+     XprsTg.user(), XprsTg.initData()   who opened it, and Telegram's signed
+                                        word for it
+     XprsTg.keep(k, v), kept(k, cb)     Telegram's secure storage */
 var XprsTg = (function () {
   var inside = /[#&]tgWebApp/.test(location.hash) || /[?&]tgWebApp/.test(location.search);
   if (inside) document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
@@ -92,11 +95,38 @@ var XprsTg = (function () {
     try { /^https:\/\/t\.me\//.test(u.href) ? w.openTelegramLink(u.href) : w.openLink(u.href); } catch (x) {}
   }
 
+  /* Telegram's own storage for this app on this device: SecureStorage (the
+     phone's keychain) where the client has it, DeviceStorage otherwise.
+     keep(k, v); kept(k, cb) calls cb(value or ''). Nothing outside Telegram. */
+  function store() {
+    if (!w) return null;
+    try {
+      if (w.isVersionAtLeast('9.0')) return w.SecureStorage || w.DeviceStorage || null;
+    } catch (e) {}
+    return null;
+  }
+  function keep(k, v) {
+    var s = store();
+    if (!s) return;
+    try { s.setItem(k, v, function () {}); } catch (e) {}
+  }
+  function kept(k, cb) {
+    var s = store(), done = false;
+    function end(v) { if (!done) { done = true; cb(v || ''); } }
+    if (!s) return end('');
+    try { s.getItem(k, function (err, v) { end(err ? '' : v); }); } catch (e) { end(''); }
+    setTimeout(function () { end(''); }, 3000);
+  }
+
   return {
     inside: inside, app: app, tidy: tidy, start: start, hex: hex, paint: paint,
     on: function () { return !!w; },
     /* Telegram's signed launch data, for the station to check
        (telegramInitDataCheck) before it believes who this is. */
-    initData: function () { return w ? w.initData || '' : ''; }
+    initData: function () { return w ? w.initData || '' : ''; },
+    /* Who opened the app, as Telegram says it ({id, first_name, ...}), or
+       null. Unchecked: a station or the person's phone checks initData. */
+    user: function () { return (w && w.initDataUnsafe && w.initDataUnsafe.user) || null; },
+    keep: keep, kept: kept
   };
 })();

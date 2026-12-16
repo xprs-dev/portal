@@ -450,3 +450,15 @@ The chat page's own part is three small functions (`tgStart`, `tgDraw`,
 `tgBack`); a new Mini App writes its own three, nothing more. Map-only: the
 head scripts and the page's part sit between the MAP markers, so the board
 page stays as it was.
+
+- `XprsTg.user()` (who opened the app, unchecked) and `XprsTg.initData()`
+  (Telegram's signed word for it, checked by a station or the person's
+  phone).
+- `XprsTg.keep(k, v)` / `XprsTg.kept(k, cb)`: Telegram's SecureStorage
+  (DeviceStorage where there is none), Bot API 9.0+.
+- The person's own key inside Telegram (`tgKeyAsk`, `tgKeyWrite`,
+  `tgKeyTake`, `tgKeyUse` in `chat_page.html`, map build only): asks the
+  station who states `TG<id>`, then that person's phone through a private
+  message carrying a sealed `.xkey` file; the phone answers with the key
+  sealed to a throwaway key (core `XprsKeyHandover`). No answer: the page
+  keeps its own key, silently. Another Mini App reuses these as they are.
