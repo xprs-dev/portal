@@ -88,6 +88,7 @@ def build(lite=False):
     html = html.replace('/*SEAL*/', read('page/xprs_seal.js'))
     html = html.replace('/*NOSTR*/', read('page/xprs_nostr.js'))
     html = html.replace('/*MD*/', read('page/xprs_md.js'))
+    html = html.replace('/*TG*/', read('page/xprs_tg.js').rstrip('\n'))
     html = lite_of(html) if lite else full_of(html)
     return html.encode('utf-8')
 

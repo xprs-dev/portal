@@ -974,7 +974,13 @@ img.shot{max-width:100%;image-rendering:pixelated;border:1px solid var(--border)
    station in its own look does not flash the default for the second the
    services answer takes. The answer then confirms or replaces them. */
 (function(){try{var c=localStorage.getItem('xprs_css');if(c){var s=document.createElement('style');s.id='st-css';s.textContent=c;document.head.appendChild(s);}}catch(e){}})();
-</script></head><body>
+</script>/*MAP{*/
+<script>
+/*TG*/
+</script>
+<script>XprsTg.tidy();</script>
+/*}MAP*/
+</head><body>
 <div class="header">
   <span class="logo" id="logo" onclick="goHome()" title="Chat">XPRS</span>
   <script>(function(){try{var l=localStorage.getItem('xprs_logo');if(l){var e=document.getElementById('logo');e.innerHTML=l;e.className='logo own';}}catch(e){}})();</script><span class="stcall" id="stcall" title="the station you are using"></span><a id="stpos" class="stpos" target="_blank" rel="noopener" style="display:none"></a>
@@ -8100,6 +8106,32 @@ var SHEET_IC={
 var SHEET_NAMES={chat:'Chat',stations:'Mesh',more:'More'};
 function wideScreen(){return innerWidth>=720&&innerWidth>innerHeight;}
 /*MAP{*/
+// ---- inside Telegram (a Mini App): the page fits the window it opens in ------
+//
+// The shared part is page/xprs_tg.js (XprsTg); this page says what Back
+// means here (the drawer walks back, then folds down to the map) and which
+// colours Telegram's header and bottom bar wear (a station's own look
+// included). Outside Telegram none of this runs.
+function tgStart(){
+  if(!XprsTg.start({back:tgBack}))return;
+  document.body.classList.add('tg');
+  tgDraw();
+}
+function tgDraw(){
+  if(!XprsTg.on())return;
+  var hd=XprsTg.hex(getComputedStyle(document.querySelector('.header')).backgroundColor)||
+         XprsTg.hex(getComputedStyle(document.documentElement).getPropertyValue('--panel'))||
+         XprsTg.hex(getComputedStyle(document.body).backgroundColor);
+  var bar=el('tabs')?XprsTg.hex(getComputedStyle(el('tabs')).backgroundColor):'';
+  /* Something to go back from: the drawer raised over the map. */
+  XprsTg.paint(hd,bar,mapui&&!wideScreen()&&sheetState!=='peek');
+}
+/* Back: out of what the drawer opened, then the drawer down to the map. */
+function tgBack(){
+  if(!mapui||sheetState==='peek')return;
+  if(!sheetIndex)sheetBack();
+  else sheetTo('peek');
+}
 function mapuiOn(){
   if(mapui)return;
   mapui=true;
@@ -8236,6 +8268,9 @@ function sheetDraw(){
   var shown=!sheetIndex&&tab==='chat'&&st!=='peek'?curRoom+'|'+st:'';
   if(shown&&shown!==sheetShown){var m=el('msgs');setTimeout(function(){m.scrollTop=msgsFeed(m)?0:m.scrollHeight;},0);}
   sheetShown=shown;
+/*MAP{*/
+  tgDraw();
+/*}MAP*/
 }
 var sheetShown='';
 /* The Chat tab counts the people who wrote and were not read; the folded
@@ -8331,6 +8366,9 @@ function sheetRoom(r){sheetOpen('more',function(){if(tab!=='chat')showTab('chat'
      Map view is the list of stations. */
   if(NOMAP){var mb=document.querySelector('[onclick="openView(\'map\')"]');if(mb)mb.textContent='Mesh';}
   mapLoadLeaflet(function(ok){if(ok)mapuiOn();});
+/*MAP{*/
+  tgStart();
+/*}MAP*/
   tabTimer=setInterval(function(){tick(true);},tabMs('chat'));
   askServices(0);
   /* The alerts count in the tab, whatever tab is open: once, then every

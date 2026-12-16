@@ -425,3 +425,28 @@ antenna or balloon the app draws for a callsign (a port of the app's
 Anywhere the page shows somebody without a picture of their own, it uses
 this, never initials or a colour of its own. Show it with
 `image-rendering:pixelated`, since it's pixel art with no background.
+
+## Telegram Mini Apps (`page/xprs_tg.js`, 2026-12-16)
+
+`XprsTg`: what every XPRS page opened inside Telegram shares. Each Mini App
+lives at its own path of the hub (`hub1.xprs.dev/map/`; the station serves
+the page at any one-word path, core `StationWebServer.isAppPath`), so a new
+app needs no new name or certificate. `XprsTg.app()` says which app the
+address names.
+
+- In the head: a script holding the file (the `/*TG*/` marker, inlined by
+  `tool/build.py`), then `XprsTg.tidy()`. Telegram's own script is asked for
+  only inside Telegram, reads its launch data, and the address goes back to
+  the page (a `startapp=p_X1ABCD` / `dm_X1ABCD` becomes `#p=` / `#dm=`).
+- `XprsTg.start({back: fn})`: ready, full height, swipe-to-close off (a
+  map pans), links to other sites handed to Telegram, Back calls `fn`.
+- `XprsTg.paint(header, bar, back)`: Telegram's header and bottom bar in the
+  page's colours (`XprsTg.hex` reads a computed colour), its Back button
+  shown while there is something to go back from.
+- `XprsTg.initData()`: Telegram's signed launch data. The station believes it
+  only after core `telegramInitDataCheck` (the server half).
+
+The chat page's own part is three small functions (`tgStart`, `tgDraw`,
+`tgBack`); a new Mini App writes its own three, nothing more. Map-only: the
+head scripts and the page's part sit between the MAP markers, so the board
+page stays as it was.
