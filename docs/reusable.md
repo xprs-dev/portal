@@ -465,3 +465,10 @@ page stays as it was.
   callsign) or a reason. A bar at the top shows "Getting your identity...",
   the reason or "did not answer" with Retry; Accounts has "Get my identity
   from my phone". The page's own key is dropped once the person's is in.
+- `partWords(row, po)` (`chat_page.html`): the words of one part of a split
+  message. That is its `m:`, or its sealed `x:` opened with the peer's key
+  (fetching the key, or asking the NOSTR extension, and drawing again when
+  that answers). It returns `undefined` while waiting and `null` when the
+  part cannot be opened. `joinPart` uses it, so plain and sealed parts make
+  one message the same way, and the whole carries `partIds`, which
+  `ackOnce` receipts one by one.
