@@ -16,8 +16,13 @@ const pick = name => {
   }
   return page.slice(i, j + 1);
 };
-const api = new Function('var partSets={};' + pick('baseCall') + packet +
-  pick('joinPart') + 'return {joinPart};')();
+// The page's state around joinPart, stubbed: one peer key, a seal opened
+// as base64 of its words ('bad' cannot be opened), identifiers by length.
+const api = new Function('var partSets={},keys={X106QR:1},keyMiss={},plainCache={},extMode=false,priv=0,mycall="X58QRA";' +
+  'function canSign(){return true}function fetchKey(){}function rerender(){}' +
+  'function wireId(w){return "id"+w.length}' +
+  'function openBody(p,k,x){return x==="bad"?null:atob(x)}' +
+  pick('baseCall') + packet + pick('partWords') + pick('joinPart') + 'return {joinPart};')();
 
 let fails = 0;
 function check(ok, what) { console.log((ok ? '  [PASS] ' : '  [FAIL] ') + what); if (!ok) fails++; }
@@ -45,6 +50,25 @@ check(api.joinPart(part2(1, 2, 'first half')) === null, 'new order: one of two w
 const w2 = api.joinPart(part2(2, 2, 'second half'));
 check(w2 && w2.wire === h2 + ' m:first half second half', 'new order: the sig: after the last part is not text');
 check(w2 && w2.sig === 'verified', 'new order: the whole carries the signature state');
+
+// A private message's parts are each sealed on their own (6.2): each is
+// opened and the words joined; drawn sealed, its parts' identifiers kept
+// for their receipts. A part that cannot be opened says so in its place.
+const h3 = 't:message f:X106QR d:X58QRA ts:2026-11-23_20:13:00 r:abc123';
+const sealedPart = (k, of, x) => ({from: 'X106QR', ts: 3, sig: k === of ? 'verified' : 'unsigned',
+  wire: h3 + ' n:' + k + '/' + of + ' x:' + x + (k === of ? ' sig:' + SIG : '')});
+check(api.joinPart(sealedPart(3, 3, btoa('three'))) === null, 'sealed: the last part alone is not shown');
+check(api.joinPart(sealedPart(1, 3, btoa('one'))) === null, 'sealed: nor two of three');
+const w3 = api.joinPart(sealedPart(2, 3, btoa('two')));
+check(w3 && w3.plain === 'one two three', 'sealed: all in, opened and joined in order');
+check(w3 && w3.sealed === true, 'sealed: drawn as sealed');
+check(w3 && w3.wire === h3 + ' m:one two three', 'sealed: the whole has no x:, n: or sig:');
+check(w3 && w3.partIds.length === 3, "sealed: each part's identifier kept for its receipt");
+check(w3 && w3.sig === 'verified', "sealed: the whole carries the last part's signature state");
+const h4 = h3.replace('20:13:00', '20:14:00');
+api.joinPart({from: 'X106QR', ts: 4, wire: h4 + ' n:1/2 x:bad'});
+const w4 = api.joinPart({from: 'X106QR', ts: 4, wire: h4 + ' n:2/2 x:' + btoa('end')});
+check(w4 && /could not be opened/.test(w4.plain) && /end$/.test(w4.plain), 'sealed: a part that cannot be opened says so');
 
 if (fails) { console.log(fails + ' failed'); process.exit(1); }
 console.log('all passed');
