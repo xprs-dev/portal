@@ -85,7 +85,7 @@ try:
     first = E("document.querySelector('#maplist .maprow b').textContent")
     check(first == 'X10000', 'the freshest first: ' + first)
     chips = E("document.getElementById('mapchips').innerText.replace(/\\n/g,' ')")
-    check('Archivers' in chips and 'Solar' in chips, 'chips from what they announce: ' + chips)
+    check('Archives' in chips and 'Solar' in chips, 'chips from what they announce: ' + chips)
     if SHOTS:
         open(os.path.join(SHOTS, 'crowd_list.png'), 'wb').write(__import__('base64').b64decode(c.send('Page.captureScreenshot')['data']))
     E("mapTag('source:solar')"); time.sleep(.3)

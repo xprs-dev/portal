@@ -91,7 +91,7 @@ def run(lite):
             check(len(far) >= 5 or not E("!!stationPos"),
                   'how far each is, where the station says where it is: %s' % ('; '.join(far) or 'station has no place'))
             chips = E("document.getElementById('mapchips').innerText")
-            check('Archivers' in chips and 'Says where' in chips, 'and the chips: %r' % chips.replace('\n', ' '))
+            check('Archives' in chips and 'Says where' in chips, 'and the chips: %r' % chips.replace('\n', ' '))
             E("var g=document.getElementById('mapgo');g.value='off3';g.oninput()")
             time.sleep(0.3)
             n = E("document.querySelectorAll('#maplist .maprow').length")
