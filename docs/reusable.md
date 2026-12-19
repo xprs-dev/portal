@@ -7,15 +7,15 @@
   through them, never `document.cookie` directly.
 - **Accounts (`accList` / `accEntry` / `accSet` / `accHold`)**: several
   identities kept in this browser (`xprs_accounts`), the one in use still in
-  `xprs_nsec` / `xprs_ext`; each carries its archivers (`hold`). Anything kept
+  `xprs_nsec` / `xprs_ext`; each carries its archives (`hold`). Anything kept
   per person (not per browser) goes on the account entry through `accSet`.
 - **`declareHold(list)`**: the signed `t:mailbox hold:<list> until:+30d`
-  (XPRS.md 9.12), handed to this station and to each archiver in the list.
+  (XPRS.md 9.12), handed to this station and to each archive in the list.
 - **Other stations (`remote()`, `remoteSession(c)`, `remotePost(c, wire)`,
   `remoteEach(fn)`)**: where the page can reach more than its own station
   (xprs.dev's `window.XPRS_REMOTE`), a session on another station, a wire
   posted there with our identity first, and a loop over this account's
-  archivers. Anything that must reach every archiver (mail, receipts) uses them.
+  archives. Anything that must reach every archive (mail, receipts) uses them.
 - **Finding stations (`mapFilter`, `mapMatch`, `mapChips`, `mapTagsOf`)**:
   search, an area and filters built from what stations announce in
   `t:service` (`serve:`, `source:`), freshest first, 50 at a time. A new
@@ -243,29 +243,29 @@ through the page itself (headless Chromium), signing with a given signer
   the core's worked values. Anything in the page that shows or previews a
   station's place uses these, never a rounding of its own.
 - **`canSwitch()` / `useBtn(c)` / `mapUse(s)` / `baseSwitch(c)`**: another
-  archiver as the page's base, where the shell can make one
+  archive as the page's base, where the shell can make one
   (`XPRS_REMOTE.use`, xprs.dev only): `useBtn` is the Visit button for any
-  list of archivers, `mapUse` the popup's, `baseSwitch` keeps the map's view
+  list of archives, `mapUse` the popup's, `baseSwitch` keeps the map's view
   (`mapViewKept()` reads it back once, in `mapInit`) and opens the portal on
   it. `test/base_switch_test.js`; the page half end to end in
   `test/accounts_smoke.py`.
 - **`profileArchivers(j, done)` / `holdersOf(j)` / `profileAround(done)`**:
-  the person's archivers as the network knows them (their signed
-  `t:mailbox hold:`, XPRS.md 9.12, passed between archivers 12.9.5), like a
+  the person's archives as the network knows them (their signed
+  `t:mailbox hold:`, XPRS.md 9.12, passed between archives 12.9.5), like a
   NOSTR relay list: a session reply's `holders` is the account's list, this
   browser's copy only a cache; where the station knows none, the other
-  archivers in reach are asked before anything is declared. `done(list,
+  archives in reach are asked before anything is declared. `done(list,
   adopted)`: an adopted list is never re-signed by the page.
   `test/profile_test.js`; a new browser end to end in
   `test/accounts_smoke.py` (`/__mailbox` on the mock seeds what a station
   learned from its peers).
 - **`mapTagOne(t)` / `mapTagName(t)`**: what a station announces
-  (`serve:archive`...), named for ONE station (a popup: "Archiver") or for
-  a group of them (a filter chip: "Archivers").
+  (`serve:archive`...), named for ONE station (a popup: "Archive") or for
+  a group of them (a filter chip: "Archives").
 - **`mapCluster(pts, project, near)`**: points into groups whose members lie
   within `near` screen pixels at the zoom drawn, one pass over a grid; any
   map that draws many markers merges them with it (`test/map_cluster_test.js`).
-  **`mapKind(s)` / `mapShows(s)`**: archiver (`serve:archive`, any machine),
+  **`mapKind(s)` / `mapShows(s)`**: archive (`serve:archive`, any machine),
   person (`X1`) or other station, and whether the filter over the map shows
   it; the map and the Stations list both read it.
 - **`mapMercator(z)`**: a `[lat,lon]` to Web Mercator pixels at zoom `z`,
@@ -350,17 +350,17 @@ the layout lines a home text starts with (`sections:`, `recommend:`), ending
 a line at U+2028/U+2029 as XPRS.md 4.11 writes it; `personHtml(p)` draws
 them with `blogCard` and `mdHtml`. Opened as the room `p:<X1>`, from
 `#p=<X1>` or the shell's `XPRS_REMOTE.person` (`personFromAddress`). Any view
-of "what this archiver keeps of one person" reuses `personOf` rather than
+of "what this archive keeps of one person" reuses `personOf` rather than
 filtering rows again. The shell's `ownedBy(proof, x3, nonce)` is the check
 that an X3 answering for an X1 is that person's (its proof, then `admin`).
 
 When the person's devices are off (phase 2): the shell's `keptBy(gatewayX3, g)`
-finds an archiver that keeps a callsign (the gateway's own when it holds their
+finds an archive that keeps a callsign (the gateway's own when it holds their
 posts, else the history answer's `try`, raced with `race`), and
 `preferMine(own, other)` gives a promise a head start (`MINE_FIRST_MS`) before
 a second one is started, the first proven winning. Any "this one, else
 whoever keeps it" reach reuses the two; `personOf`'s `newest` is the age a
-page shows for what an archiver holds.
+page shows for what an archive holds.
 
 Several devices (2026-12-12): the shell's `theirs(v, g)` runs after the
 person's own device won. When that device hosts no rooms, it asks it for the
@@ -370,7 +370,7 @@ counts the rooms a station lists, and `json(r)` parses a link answer.
 `hersAmong(cs, g, rooms)` is the one check that a station is the person's
 own device (its `/api/admin` is the person, optionally hosting rooms), and
 `x3sIn(d, not)` takes the X3s an answer's `try` names. `keptBy` asks them
-before settling on an archiver's copy: the gateway can resolve a person to
+before settling on an archive's copy: the gateway can resolve a person to
 an install they no longer run.
 
 Files from any holder: on a file 404 the shell's `elsewhere(a, h, r)` reads

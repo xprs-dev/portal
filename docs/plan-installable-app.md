@@ -13,7 +13,7 @@ the plan below, which is kept as written.
   portal page, connects to a gateway by `wss://`, opens a Reticulum link to
   the station, checks its proof (`/xprs/prove`) and runs the unchanged page
   over the link (`docs/plan-browser-reticulum.md`, built since).
-  `xprs.dev/in/` opens the visitor's own archivers.
+  `xprs.dev/in/` opens the visitor's own archives.
 - **Nothing is kept between visits.** Every visit downloads the page code
   again (`fetch(..., {cache: 'no-cache'})`): `portal.html` 124 KB, `rns.js`
   189 KB and `shell.js` 10 KB, gzipped. That is about 320 KB before a single
@@ -284,7 +284,7 @@ Where it differs from the plan:
 - **Rows are kept per listing**, one IndexedDB record per station and
   listing (`feedRead`), not per packet: simpler, and a listing is at most a
   few hundred rows.
-- **The map's older pages** (`mapBack`, a megabyte on a busy archiver) are
+- **The map's older pages** (`mapBack`, a megabyte on a busy archive) are
   not read over a link; the stations seen accumulate from visit to visit.
 - **Private files are not kept on the device** (the station says
   `Cache-Control: private`); they stay in memory for the visit.
