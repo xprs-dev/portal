@@ -49,6 +49,14 @@
 - **`backfillRooms()`**: asks a list of `/api/xprs/history` questions one after
   another on the shared `getJSON`, never in parallel, because a board has one
   HTTP worker. Reuse the chained shape for any one-off series of reads.
+- **`netTurn(go, first)` / `netSend(x, body, first, failed)`**: the one door
+  every request to the station goes through. One at a time on a board page
+  (`NOMAP`, its one HTTP worker keeps working on requests the page gave up
+  on), six elsewhere; `first` puts a person's own action ahead of the
+  page's background reads. A request's timeout starts when it is sent, not
+  when it was asked. `getJSON` uses it and shares one request among callers
+  of the same URL. Any new XHR goes through `netSend`, never a bare
+  `x.send`; only `<img>` loads still bypass it.
 - **`headField(w, key)`**: one value from a wire's head (before `m:`), or
   `''`. Use it instead of a fresh regex wherever the page reads a field off a
   packet.
