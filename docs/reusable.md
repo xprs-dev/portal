@@ -5,6 +5,13 @@
   and a leftover cookie dropped, because a cookie goes to the server with every
   request and `xprs_nsec` is the secret key. Store anything the page keeps
   through them, never `document.cookie` directly.
+- **`copyText(t, done)`**: puts text on the clipboard and calls `done(ok)`.
+  A station page is plain http, where `navigator.clipboard` does not exist,
+  so it falls back to a selected text field and `execCommand('copy')`. The
+  npub, a group link and a person link all use it; `prompt()` only when both
+  fail.
+- **`keyHeld(call)`**: whether `fetchKey` will answer at once (the key is in
+  `keys` or kept), so a lookup that will take a while can say so first.
 - **Accounts (`accList` / `accEntry` / `accSet` / `accHold`)**: several
   identities kept in this browser (`xprs_accounts`), the one in use still in
   `xprs_nsec` / `xprs_ext`; each carries its archives (`hold`). Anything kept
