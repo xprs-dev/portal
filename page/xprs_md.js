@@ -40,11 +40,15 @@ function mdCallShaped(s){
   var shape=/^(X[1-6][A-Z0-9]{2,5}|[A-Z0-9]{1,3}[0-9][A-Z0-9]*)(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/;
   return (/^X[1-5]/.test(s)&&shape.test(s))||/^M[TC][0-9A-F]{8}$/.test(s)||
     /^[A-Z0-9]{1,3}[0-9][A-Z]{1,4}(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/.test(s);}
-/* An open group's name as 7.5.3 reads it after a #: 1 to 16 of A-Z 0-9 - _,
- * a letter or digit at each end, a letter in it, no callsign's shape. */
+/* An open group's name as 7.5.3 reads it after a #, in any case and any
+ * script: 1 to 16 letters and digits (with their marks), - and _, at most 32
+ * bytes, a letter or digit at each end, a letter in it, no callsign's shape.
+ * The group is the name in uppercase (#русский is РУССКИЙ). */
 function mdIsGroupName(n){
-  return /^[A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?$/.test(n||'')&&/[A-Z]/.test(n)&&!mdCallShaped(n);}
-/* What a composer sends: an @x1abc or #lisboa typed in any case goes out
+  var u=String(n||'').toUpperCase();
+  return /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}])?$/u.test(u)&&/\p{L}/u.test(u)&&
+    Array.from(u).length<=16&&unescape(encodeURIComponent(u)).length<=32&&!mdCallShaped(u);}
+/* What a composer sends: an @x1abc, #lisboa or #русский typed in any case goes out
  * uppercase when it reads as a callsign (7.5.2) or an open group's name
  * (7.5.3), the only form either has on the wire; an address, a URL's
  * fragment, #1 and `code` stay as typed. */
@@ -53,7 +57,7 @@ function mdUpcaseRefs(t){
   var shape=/^(X[1-6][A-Z0-9]{2,5}|[A-Z0-9]{1,3}[0-9][A-Z0-9]*)(-[0-9]{1,2})?(\/[A-Z0-9]{1,4})?$/;
   for(i=0;i<parts.length;i+=2){
     if(i===parts.length-1&&parts.length%2===0)break;
-    parts[i]=parts[i].replace(/(^|[^A-Za-z0-9_@#&\/:.])([@#])([A-Za-z0-9][A-Za-z0-9\/_-]*[A-Za-z0-9]|[A-Za-z0-9])(?![A-Za-z0-9])/g,
+    parts[i]=parts[i].replace(/(^|[^\p{L}\p{M}\p{N}_@#&\/:.])([@#])([\p{L}\p{N}](?:[\p{L}\p{M}\p{N}\/_-]*[\p{L}\p{M}\p{N}])?)(?![\p{L}\p{M}\p{N}])/gu,
       function(all,pre,sig,word){var u=word.toUpperCase();
         return (sig==='@'?shape.test(u):mdIsGroupName(u))?pre+sig+u:all;});
   }
@@ -61,11 +65,11 @@ function mdUpcaseRefs(t){
 /* The @ or # word being typed just before the cursor (in `before`),
  * uppercase, or '': what the composer offers to complete. */
 function mdTypingRef(before){
-  var m=/(?:^|[^A-Za-z0-9_@#&\/:.])([@#][A-Za-z0-9\/_-]{0,16})$/.exec(before||'');
+  var m=/(?:^|[^\p{L}\p{M}\p{N}_@#&\/:.])([@#][\p{L}\p{M}\p{N}\/_-]{0,16})$/u.exec(before||'');
   return m?m[1].toUpperCase():'';}
 /* One line of text -> HTML. opts.img(ref, alt) and opts.file(ref, label) draw
  * the references; opts.mention(call) an @CALL (7.5.2), opts.group(name) a
- * #GROUP (7.5.3). */
+ * #GROUP (7.5.3), given as written: the group is its uppercase. */
 function mdInline(s,opts){
   var keep=[],put=function(h){keep.push(h);return '\u0000'+(keep.length-1)+'\u0000';};
   s=String(s).replace(/\u0000/g,'');
@@ -88,7 +92,7 @@ function mdInline(s,opts){
     function(_,pre,id,sh){return pre+put(opts.mention(id?'MT'+id.toUpperCase():sh));});
   if(opts.mention)s=s.replace(/(^|[^A-Za-z0-9_@])@([A-Z0-9][A-Z0-9\/-]*[A-Z0-9]|[A-Z0-9])(?![a-z])/g,
     function(_,pre,c){return pre+put(opts.mention(c));});
-  if(opts.group)s=s.replace(/(^|[^A-Za-z0-9_#&])#([A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?)(?![A-Za-z0-9])/g,
+  if(opts.group)s=s.replace(/(^|[^\p{L}\p{M}\p{N}_#&\/])#([\p{L}\p{N}](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}])?)(?![\p{L}\p{M}\p{N}])/gu,
     function(all,pre,g){return mdIsGroupName(g)?pre+put(opts.group(g)):all;});
   s=mdEmph(mdEsc(s));
   return s.replace(/\u0000(\d+)\u0000/g,function(_,i){return keep[+i];});

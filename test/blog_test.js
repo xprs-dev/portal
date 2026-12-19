@@ -98,6 +98,9 @@ check(R('hi @X1QZ3N, me@example.com') === '<p>hi <CALL X1QZ3N>, me@example.com</
   check(h.mdUpcaseRefs('me@example.com @home #1 #ct1abc https://a.org/#top') ===
         'me@example.com @home #1 #ct1abc https://a.org/#top', 'no callsign, no group: as typed');
   check(h.mdUpcaseRefs('`#lisboa` #lisboa') === '`#lisboa` #LISBOA', 'code stays as typed');
+  check(h.mdUpcaseRefs('чат на языке: #русский.') === 'чат на языке: #РУССКИЙ.' &&
+        h.mdUpcaseRefs('@иван #東京') === '@иван #東京', 'any script: uppercase where it has case (7.5.3)');
+  check(h.mdTypingRef('чат #рус') === '#РУС', 'the word being typed, any script');
   check(h.mdTypingRef('ask @x1') === '@X1' && h.mdTypingRef('in #') === '#' &&
         h.mdTypingRef('me@ex') === '' && h.mdTypingRef('ask @x1 now') === '', 'the word being typed');
 }

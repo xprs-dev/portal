@@ -2169,7 +2169,7 @@ function scopeRoom(w){
 var myGroups=(function(){try{return JSON.parse(stGet('xprs_groups')||'[]')||[];}catch(e){return [];}})();
 function groupName(v){
   var g=(v||'').trim().toUpperCase().replace(/^#/,'').replace(/\s+/g,'_');
-  return /^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(g)?g:'';
+  return /^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(g)||mdIsGroupName(g)?g:'';
 }
 function followGroup(g,on){
   var i=myGroups.indexOf(g);
@@ -2876,7 +2876,7 @@ function openGroupNamed(g){
 /* A bubble's words with its mentions and group names as links; everything
  * else stays text (nothing typed becomes HTML). */
 function refWords(box,text){
-  var re=/(^|[^A-Za-z0-9_@#&])(?:@!([0-9a-fA-F]{8})(?![A-Za-z0-9_])|@((?=[a-fA-F]{0,3}[0-9])[0-9a-fA-F]{4})(?![A-Za-z0-9_\/-])|@([A-Z0-9][A-Z0-9\/-]*[A-Z0-9]|[A-Z0-9])(?![a-z])|#([A-Z0-9](?:[A-Z0-9_-]{0,14}[A-Z0-9])?)(?![A-Za-z0-9]))/g;
+  var re=/(^|[^A-Za-z0-9_@#&])(?:@!([0-9a-fA-F]{8})(?![A-Za-z0-9_])|@((?=[a-fA-F]{0,3}[0-9])[0-9a-fA-F]{4})(?![A-Za-z0-9_\/-])|@([A-Z0-9][A-Z0-9\/-]*[A-Z0-9]|[A-Z0-9])(?![a-z])|#([\p{L}\p{N}](?:[\p{L}\p{M}\p{N}_-]*[\p{L}\p{M}\p{N}])?)(?![\p{L}\p{M}\p{N}]))/gu;
   var at=0,m,s=String(text);
   while((m=re.exec(s))){
     /* Meshtastic people name each other by node id (@!92550b8c is the node
@@ -2884,7 +2884,9 @@ function refWords(box,text){
      * four digits: @7811 is the one writer of this room whose node ends so. */
     var call=m[2]?'MT'+m[2].toUpperCase():m[3]?meshShortCall(m[3]):m[4],g=m[5];
     if(m[3]&&!call)continue;
-    if(g&&!mdIsGroupName(g))continue;
+    /* A group's # is not inside a word of any script, nor after a / (a
+     * URL's fragment, 7.5.3). */
+    if(g&&(!mdIsGroupName(g)||/[\p{L}\p{M}\p{N}\/]/u.test(m[1])))continue;
     var start=m.index+m[1].length;
     box.appendChild(document.createTextNode(s.slice(at,start)));
     var a=document.createElement('span');
@@ -2898,7 +2900,8 @@ function refWords(box,text){
         if(/^X5[A-Z0-9]{4}$/.test(c))openGroupNamed(c);else openDm(c);};})(call);
     }else{
       a.title='Open the group';
-      (function(n){a.onclick=function(ev){ev.stopPropagation();openGroupNamed(n);};})(g);
+      /* Any case, any script: the group is the name in uppercase (7.5.3). */
+      (function(n){a.onclick=function(ev){ev.stopPropagation();openGroupNamed(n);};})(g.toUpperCase());
     }
     box.appendChild(a);
     at=re.lastIndex;
