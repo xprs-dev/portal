@@ -81,6 +81,11 @@ for (const junk of [' via:X3PTZM,X3K9Y4,X333SM K9Y4,X333SM', ' via:X3PTZM,X3K9Y4
 const part = xp.xpParse('t:message f:X1MCHJ ts:2026-12-20_04:27:18 n:1/2 m:another bug (when the cursor stops via:X3PTZM,X3K9Y4,X333SM ,X1V7L6,X333SM');
 check(part.m === 'another bug (when the cursor stops' && part.via === 'X3PTZM,X3K9Y4,X333SM' && part.sig === undefined,
       'an unsigned part keeps only its words: ' + JSON.stringify(part));
+const nulW = xp.xpParse(cleanW + ' via:X3PTZM,X3K9Y4,X333SM\u0000K9Y4,X333SM via:X3K9Y4');
+check(nulW.m === 'i mean donating even a bit of storage / network is great' && nulW.via === 'X3PTZM,X3K9Y4,X333SM' &&
+      xp.xpCanon(cleanW + ' via:X3PTZM\u00004.1L4T via:X3N5K5') === xp.xpCanon(cleanW), 'a NUL ends the wire: ' + JSON.stringify(nulW));
+const vi = xp.xpParse('t:message f:X1A ts:T n:1/4 m:received both normally, as soon vi via:X1V7L6');
+check(vi.m === 'received both normally, as soon' && vi.via === 'X1V7L6', 'a via: cut short before the next relay: ' + JSON.stringify(vi));
 const caps = xp.xpParse('t:message f:X1A ts:T m:CQ CQ DE X3AAAA K');
 check(caps.m === 'CQ CQ DE X3AAAA K', 'a message in capitals with no trailer stays whole');
 if (fails === before4) pass('what a broken copy leaves after via: is never words');
