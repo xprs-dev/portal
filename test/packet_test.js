@@ -64,6 +64,27 @@ check(t2.m === t.m && t2.sig === SIG && t2.via === 'X3A,X3B', 'with a real tail 
 check(xp.xpCanon(tail) === talk, 'the canonical text keeps the words whole');
 if (fails === before2) pass('a message mentioning via:/sig: stays whole');
 
+// What a broken copy leaves after via: is never words (Global, 2026-12-20:
+// a Bluetooth hop sent an earlier copy's tail after the real end). The
+// exact wires TANK2 held, beside the clean copy each one is.
+const before4 = fails;
+const realSig = 'VT(J,>%l@j=%dDWfZk&mN$?kY<E^uYJCu?*Ng=42(ryI^o6oQ,ob4n3-mN6_';
+const cleanW = 't:message f:X1MCHJ ts:2026-12-20_04:28:03 r:7f69b2 m:i mean donating even a bit of storage / network is great sig:' + realSig;
+for (const junk of [' via:X3PTZM,X3K9Y4,X333SM K9Y4,X333SM', ' via:X3PTZM,X3K9Y4,X333SM K9Y4,X333SM via:X1V7L6',
+                    ' via:X3PTZM,X3K9Y4,X333SM ,X1V7L6,X333SM', ' via:X3PTZM v', ' via:X3PTZM via:X3S']) {
+  const d = xp.xpParse(cleanW + junk);
+  check(d.m === 'i mean donating even a bit of storage / network is great' && d.sig === realSig,
+        'the words stay the words after "' + junk + '": ' + JSON.stringify(d));
+  check(xp.xpCanon(cleanW + junk) === xp.xpCanon(cleanW), 'the same identifier after "' + junk + '"');
+  check(/^X3PTZM/.test(d.via), 'the path is kept after "' + junk + '"');
+}
+const part = xp.xpParse('t:message f:X1MCHJ ts:2026-12-20_04:27:18 n:1/2 m:another bug (when the cursor stops via:X3PTZM,X3K9Y4,X333SM ,X1V7L6,X333SM');
+check(part.m === 'another bug (when the cursor stops' && part.via === 'X3PTZM,X3K9Y4,X333SM' && part.sig === undefined,
+      'an unsigned part keeps only its words: ' + JSON.stringify(part));
+const caps = xp.xpParse('t:message f:X1A ts:T m:CQ CQ DE X3AAAA K');
+check(caps.m === 'CQ CQ DE X3AAAA K', 'a message in capitals with no trailer stays whole');
+if (fails === before4) pass('what a broken copy leaves after via: is never words');
+
 // Writing: key order kept, t first, m/sig/via last, empty values left out, spaces refused.
 const before3 = fails;
 check(xp.xpEncode({t: 'reaction', f: 'X1A', d: '', ts: 'T', scope: undefined, add: 'like', r: 'abcdef'}) ===
