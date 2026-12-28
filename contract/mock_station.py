@@ -801,7 +801,9 @@ class H(BaseHTTPRequestHandler):
                     return self._send(400, {'ok': False, 'error': 'forged'})
                 SENT.append(wire)
                 if wire.startswith('t:mailbox '):
-                    h = re.search(r' hold:([A-Za-z0-9,\-]+)', wire)
+                    # `archive:`, or `hold:`, its earlier name (XPRS.md 9.12).
+                    h = (re.search(r' archive:([A-Za-z0-9,\-]+)', wire)
+                         or re.search(r' hold:([A-Za-z0-9,\-]+)', wire))
                     if h: MAILBOX[f] = h.group(1).split(',')
                 else:
                     rid = re.search(r' r:([0-9a-f]+)', wire)
