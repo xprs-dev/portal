@@ -67,6 +67,20 @@ function run(j, entry, around) {
   r = await run({ holders: [] }, { hold: ['X3MINE'] }, {});
   check(r.mine.join() === 'X3MINE' && !r.adopted, 'a station that knows none does not empty this browser\'s list');
 
+  // The declaration this page signs (mailboxPacket, XPRS.md 9.12): both keys,
+  // the same list, hold: first; hold: alone where both do not fit.
+  const codec = fs.readFileSync(path.join(__dirname, '..', 'page', 'xprs_packet.js'), 'utf8');
+  const mk = new Function(codec + 'var mycall="X1QZ3N";function u8(s){return new TextEncoder().encode(s);}' +
+    pick('mailboxPacket') + 'return function(l){var o=mailboxPacket(l,"2026-08-08_14:26:40","2026-09-07_14:26:40");return {o:o,w:xpEncode(o)};};')();
+  let d = mk(['X3RLY7', 'X32DVA', 'X3N5K5', 'X3PTZM']);
+  check(d.w === 't:mailbox f:X1QZ3N ts:2026-08-08_14:26:40 hold:X3RLY7,X32DVA,X3N5K5,X3PTZM archive:X3RLY7,X32DVA,X3N5K5,X3PTZM until:2026-09-07_14:26:40',
+        'a declaration says both keys, hold: first: ' + d.w);
+  d = mk(['X3RLY7', 'X32DVA', 'X3N5K5', 'X3PTZM', 'X3SEP2']);
+  check(d.o.archive === d.o.hold && d.w.length + 85 <= 250, 'five archives and both keys fit one signed packet: ' + (d.w.length + 85));
+  d = mk(['X3RLY7-11', 'X32DVA-12', 'X3N5K5-13', 'X3PTZM-14', 'X3SEP2-15']);
+  check(d.o.archive === undefined && d.o.hold.split(',').length === 5 && d.w.length + 85 <= 250,
+        'where both do not fit, hold: alone: ' + (d.w.length + 85));
+
   if (fails) { console.log(fails + ' failed'); process.exit(1); }
   console.log('all passed');
 })();
