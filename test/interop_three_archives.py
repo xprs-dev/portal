@@ -285,8 +285,9 @@ def follow(w):
     def hosts(n):
         st, d = get_json(n.base + '/api/xprs/hosts?call=' + p.call)
         return (d or {}).get('hosts', [])
-    ok = until(lambda: all(e.call in hosts(n) for n in (a, b, c)), 420, 5)
-    check(ok, 'and is listed as a host at their three archives after %.0f s' % (time.time() - t0),
+    d = w['d']  # an archive for everybody follows as well, and says it over a link
+    ok = until(lambda: all(e.call in hosts(n) and d.call in hosts(n) for n in (a, b, c)), 420, 5)
+    check(ok, 'both who follow are listed as hosts at their three archives after %.0f s' % (time.time() - t0),
           json.dumps({n.name: hosts(n) for n in (a, b, c)}))
     check(e.call not in hosts(w['d']), 'not at the fourth')
     down = [n for n in 'abcd'] + (['index'] if w['index'].up else [])
@@ -346,6 +347,9 @@ def index(w):
     same = until(lambda: len({json.dumps(n.status().get('canonical', {}).get('chain')) for n in nodes}) == 1, 200)
     check(same, 'every station puts them in the same order',
           json.dumps({n.name: n.status().get('canonical', {}).get('chain') for n in nodes}))
+    # The order is by age, and the ages come with the keys file of the index:
+    # read once everybody has it.
+    chain = w['a'].status().get('canonical', {}).get('chain') or chain
     ix.stop()
     by = {n.call: n for n in nodes}
     first = chain[0] if chain else ''
@@ -417,7 +421,7 @@ def main():
         for n in ['hub', 'index', 'a', 'b', 'c', 'd', 'e']:
             if n not in w:
                 w[n] = Node(binary, root, n, index=key, archive=n != 'e',
-                            follows=[callsign(Person(1).npub)] if n == 'e' else None)
+                            follows=[callsign(Person(1).npub)] if n in 'de' else None)
             w[n].index = key
         # A torrent, made at c: a folder of files with odd names.
         folder = torrent_files(root, 'zoo', ['zebrafish', 'okapi', 'quokka'])
