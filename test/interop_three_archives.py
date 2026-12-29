@@ -234,11 +234,13 @@ def three(w, tag=''):
     # A private message: what is said to everybody goes to every large archive
     # anyway (12.9.8), mail to the archives of its two people and nobody else.
     text = 'for ben alone ' + tag + str(int(time.time()))
-    x = p.writes(a, 'X1BENN', text)
+    x = p.writes(a, w['ben'].call, text)
     t0 = time.time()
     ok = x and until(lambda: text in p.mail_at(b) and text in p.mail_at(c), 90)
     check(ok, 'left with one archive, at all three after %.0f s' % (time.time() - t0))
-    check(x and text not in p.mail_at(d), 'and not at the fourth, which they did not name')
+    # The fourth may carry the letter until it is delivered (12.7: whoever hears
+    # one keeps it), but it is no archive of theirs and compares nothing.
+    check(not d.status(call=p.call).get('copiesOf'), 'the fourth, which they did not name, is none of theirs')
     cop = until(lambda: len(a.status(call=p.call).get('copiesOf', [])) >= 2
                 and a.status(call=p.call)['copiesOf'], 40) or []
     check(len(cop) >= 2, 'the archive knows the other two', json.dumps(cop))
@@ -432,6 +434,10 @@ def main():
         for n in ['hub', 'index', 'a', 'b', 'c', 'd', 'e']:
             assert w[n].start(), n + ' did not start'
         print('  ', {n: x.call for n, x in w.items()})
+        # Somebody to write to, at the same archives: mail for a person nobody
+        # keeps is carried further, toward wherever they may be (12.8.1, 12.12).
+        ben = w['ben'] = Person(2)
+        ben.join(w['b'], [w[n].call for n in 'abc'])
         ana = w['ana'] = Person(1)
         check(ana.join(w['a'], [w[n].call for n in 'abc']) is not None, 'a person names three archives')
 
