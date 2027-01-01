@@ -22,7 +22,8 @@ test block stripped), /*SEAL*/ (page/xprs_seal.js, which builds on it) and
 /*NOSTR*/ (page/xprs_nostr.js, which uses a NOSTR extension as the signer) and
 /*MD*/ (page/xprs_md.js, the formatted text of XPRS.md 4.11) and /*PACKET*/
 (page/xprs_packet.js, the page's one packet codec, XPRS.md 4) and /*FACES*/
-(page/xprs_faces.js, the app's drawn pictures). The result is one self-contained HTML file, which
+(page/xprs_faces.js, the app's drawn pictures) and /*TERM*/ (page/xprs_term.js,
+the screen of the text games, full page only). The result is one self-contained HTML file, which
 the firmware stores gzipped and the app serves gzipped (Content-Encoding:
 gzip); mtime is 0 so an unchanged page builds to identical bytes.
 """
@@ -88,6 +89,7 @@ def build(lite=False):
     html = html.replace('/*SEAL*/', read('page/xprs_seal.js'))
     html = html.replace('/*NOSTR*/', read('page/xprs_nostr.js'))
     html = html.replace('/*MD*/', read('page/xprs_md.js'))
+    html = html.replace('/*TERM*/', read('page/xprs_term.js').rstrip('\n'))
     html = html.replace('/*TG*/', read('page/xprs_tg.js').rstrip('\n'))
     html = lite_of(html) if lite else full_of(html)
     return html.encode('utf-8')

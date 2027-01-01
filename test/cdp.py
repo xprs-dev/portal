@@ -26,6 +26,7 @@ class Cdp:
             os.dup2(b, 4)
         self.p = subprocess.Popen(
             [browser, '--headless=new', '--no-sandbox', '--disable-gpu',
+             '--password-store=basic',  # never waits for a locked desktop keyring
              '--remote-debugging-pipe', '--user-data-dir=' + prof] + list(args) + ['about:blank'],
             pass_fds=(3, 4, to_chrome_r, from_chrome_w), preexec_fn=fds,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -98,3 +99,9 @@ class Cdp:
                 return v
             time.sleep(0.1)
         return None
+
+    def key(self, k, text=None):
+        """One key of a keyboard, pressed and let go."""
+        text = {'Enter': '\r', 'Backspace': ''}.get(k, k) if text is None else text
+        self.send('Input.dispatchKeyEvent', {'type': 'keyDown', 'key': k, 'text': text})
+        self.send('Input.dispatchKeyEvent', {'type': 'keyUp', 'key': k})

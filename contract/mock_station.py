@@ -69,6 +69,57 @@ SERVICES = {'ok': True, 'station': os.environ.get('MOCK_CALL', 'X3MOCK'), 'featu
 LINKCARD = bool(os.environ.get('MOCK_LINKCARD'))
 if LINKCARD:
     SERVICES['page']['linkcard'] = True
+# MOCK_TEXT: a station that runs wapps as text (POST /api/text, API-HTTP.md):
+# two games that count, kept by the lock of the person.
+TEXT = {'open': {}, 'kept': {}, 'screens': 0, 'now': 0, 'most': 0}
+if os.environ.get('MOCK_TEXT'):
+    SERVICES['page']['text'] = True
+
+
+def text_games(who, b):
+    def page(g):
+        n = TEXT['kept'].get((b.get('lock'), g), 0)
+        return ('%s: %d\r\n\r\n\x1b[38;5;11m  1. \x1b[0mOne more\r\n\x1b[38;5;11m  0. \x1b[0mLeave the game\r\n\r\n'
+                '\r\x1b[1;33mYour choice: \x1b[0m\x1b[K' % (g.title(), n))
+    shell = '\r\x1b[1;32m%s\x1b[0m:\x1b[1;34m/games\x1b[0m\x1b[1m$\x1b[0m ' % (who.lower() + '@mock')
+    s = TEXT['open'].get(b.get('id'))
+    out = ''
+    if s is None or s['who'] != who:
+        TEXT['screens'] += 1
+        TEXT['open'] = {k: v for k, v in TEXT['open'].items() if v['who'] != who}
+        s = {'who': who, 'game': ''}
+        b['id'] = 's%d' % TEXT['screens']
+        TEXT['open'][b['id']] = s
+        out = shell + '\x1b[K'
+    typed = b.get('in') or ''
+    while typed:
+        if s['game']:
+            k, typed = typed[0], typed[1:]
+            if k == '1':
+                TEXT['kept'][(b.get('lock'), s['game'])] = TEXT['kept'].get((b.get('lock'), s['game']), 0) + 1
+                out += '1\x1b[K\r\n' + page(s['game'])
+            elif k in '0\x03':
+                s['game'] = ''
+                out += k.strip('\x03') + '\r\n' + shell + '\x1b[K'
+        else:
+            line, _, typed = typed.partition('\r')
+            line = line.strip('\x03')
+            if not line:
+                continue
+            out += shell + line + '\x1b[K\r\n'
+            if line in ('play count', 'play other'):
+                s['game'] = line[5:]
+                out += page(s['game'])
+            else:
+                out += 'There is no game with this name.\r\n' + shell + '\x1b[K'
+    r = {'ok': True, 'id': b['id'], 'out': out, 'ended': False}
+    if b.get('scenes'):
+        r['scene'] = {'key': 'home', 'blocks': [{'k': 'tiles', 'items': [
+            {'i': 1, 'id': 'play count', 'title': 'Count', 'sub': 'Counts.', 'color': '#9A3412'},
+            {'i': 2, 'id': 'play other', 'title': 'Other', 'sub': 'Counts too.', 'color': '#0F766E'}]}]}
+    return r
+
+
 # MOCK_WIFI: a board, which joins an internet WiFi and lists `settings`.
 if os.environ.get('MOCK_WIFI'):
     SERVICES['page']['tabs'] = SERVICES['page']['tabs'] + ['settings']
@@ -420,6 +471,8 @@ class H(BaseHTTPRequestHandler):
                 if place_aired():
                     sv['page']['place'] = place_aired()
             self._send(200, sv)
+        elif u.path == '/__text':
+            self._send(200, {'screens': TEXT['screens'], 'most': TEXT['most']})
         elif u.path == '/api/session':
             self._send(200, {'ok': True, 'nonce': NONCE})
         elif u.path == '/api/wifi' and os.environ.get('MOCK_WIFI'):
@@ -633,6 +686,19 @@ class H(BaseHTTPRequestHandler):
             if not holders:
                 SERVED.add(call); reply['offer'] = SERVICES['station']
             return self._send(200, reply)
+        if path == '/api/text' and os.environ.get('MOCK_TEXT'):
+            b = json.loads(body or '{}')
+            who = SESSIONS.get(b.get('session'))
+            if who is None:
+                return self._send(403, {'ok': False, 'error': 'prove your key first'})
+            if b.get('wapp') != 'games':
+                return self._send(404, {'ok': False, 'error': 'this station does not run that as text'})
+            TEXT['now'] += 1
+            TEXT['most'] = max(TEXT['most'], TEXT['now'])
+            time.sleep(0.05)
+            r = text_games(who, b)
+            TEXT['now'] -= 1
+            return self._send(200, r)
         if path == '/api/admin':
             b = json.loads(body or '{}')
             call, act = SESSIONS.get(b.get('session')), b.get('action')

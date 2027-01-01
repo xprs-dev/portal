@@ -487,3 +487,12 @@ page stays as it was.
   part cannot be opened. `joinPart` uses it, so plain and sealed parts make
   one message the same way, and the whole carries `partIds`, which
   `ackOnce` receipts one by one.
+- **`XprsTerm(cols, rows)`** (`page/xprs_term.js`, full page only): what a
+  terminal shows, in JavaScript: `write(text)`, then `html(row)`, `runs(row)`,
+  `text(row)` and `choices(from)` (the keys a page of a game offers). The rules
+  of the core's `term_screen.dart`. For any text with terminal colours.
+- **`gmAsk(q, cb)`**: one call to a wapp a station runs as text (`POST
+  /api/text`), on this station or, where the page reaches others, on the main
+  hub; strictly one after another, with the session and `gmLock()` (what opens
+  a person's own things there, as over SSH). Another text wapp in the page
+  needs only its name instead of `games`.
