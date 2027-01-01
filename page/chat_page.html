@@ -8774,7 +8774,7 @@ function sheetRoom(r){sheetOpen('more',function(){if(tab!=='chat')showTab('chat'
 // with a tap (an unseen field takes what it types), and a tap on a choice is
 // the key of that choice.
 /* The core's xprsPrimaryCallsign. */
-var GM_HUB='X3N5K5',GM_KEEP_MS=60000,GM_REST_MS=15*60000;
+var GM_HUB='X3N5K5',GM_KEEP_MS=60000,GM_REST_MS=15*60000,GM_ANSWER_MS=90000;
 var gm={list:null,asked:false,game:'',cmd:'',title:'',who:'',term:null,id:'',typed:'',busy:false,
   from:0,pre:null,live:null,opening:false,late:0,rest:0,tap:null,last:0,seen:false,note:'',wait:[],timer:0,turn:0,line:false,font:0};
 var gmHere=false;   /* this station runs text wapps (page.text) */
@@ -8817,9 +8817,14 @@ function gmNext(){
   if(gmOut||!gmLineUp.length)return;
   var a=gmLineUp.shift(),done=false;
   gmOut=true;
-  gmCall(a[0],function(s,j){
-    if(done)return;done=true;gmOut=false;
-    a[1](s,j);gmNext();});}
+  function over(s,j){
+    if(done)return;done=true;gmOut=false;clearTimeout(late);
+    a[1](s,j);gmNext();}
+  var late=setTimeout(function(){over(0,{});},GM_ANSWER_MS);
+  /* Opened by its link, the page does not know yet which station it is on,
+     and so not whether the hub is this one or another: our session tells. */
+  if(stationCall)gmCall(a[0],over);
+  else gmNeedSession(function(){if(!done)gmCall(a[0],over);});}
 function gmCall(q,cb){
   var body=Object.assign({wapp:'games',lock:gmLock()},q),c=gmStation(),who=mycall;
   function out(s,j){cb(mycall===who?s:0,j||{});}

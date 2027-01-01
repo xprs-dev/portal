@@ -86,6 +86,19 @@ try:
     check(c.wait("gm.who!=='%s'&&/Count: 0/.test(%s)" % (me, TEXT), 20), 'another identity is another player', c.eval(TEXT))
     st.kill()
     st.wait()
+    # xprs.chat: the page reaches more stations, and is on the hub itself. Its
+    # own station is not asked as another one (that never answers).
+    st = station(MOCK_TEXT='1', MOCK_SESSION_DELAY='1', MOCK_CALL='X3N5K5')
+    c.load('about:blank', ready='true')
+    hook = c.send('Page.addScriptToEvaluateOnNewDocument', {'source':
+                  'window.ASKED=[];window.XPRS_REMOTE={archivers:function(){return [];},use:function(){return Promise.reject();},'
+                  'ask:function(c,m,p){ASKED.push(c+" "+p);return new Promise(function(){});}}'})
+    c.load(URL + '#game=count')
+    check(c.wait("/Count: 0/.test(%s)" % TEXT, 20), 'by its link where the page reaches many stations', c.eval(TEXT))
+    check(not c.eval("ASKED.filter(function(x){return /N5K5/.test(x)}).length"), 'the hub it is on is asked directly')
+    c.send('Page.removeScriptToEvaluateOnNewDocument', {'identifier': hook['identifier']})
+    st.kill()
+    st.wait()
     st = station()
     c.load('about:blank', ready='true')
     c.load(URL)
