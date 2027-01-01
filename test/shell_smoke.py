@@ -49,7 +49,7 @@ window.__gw=[];window.__api=[];
 window.XprsRns={
   connect:function(g){window.__gw.push(g);
     try{var t=JSON.parse(sessionStorage.getItem('gwTried')||'[]');t.push(g);sessionStorage.setItem('gwTried',JSON.stringify(t));}catch(e){}
-    return /down/.test(g)?Promise.reject(new Error(g+' is down')):Promise.resolve(JSON.stringify({station:'X3MOCK'}));},
+    return /down/.test(g)?Promise.reject(new Error(g+' is down')):new Promise(function(ok){setTimeout(function(){ok(JSON.stringify({station:'X3MOCK'}));},+sessionStorage.getItem('gwSlow')||0);});},
   resolve:function(c){return Promise.resolve(JSON.stringify({rns:/^X1(AWAY|FAR)$/.test(c)?null:new Array(65).join('ab')}));},
   open:function(){return Promise.resolve(true);},
   prove:function(){return Promise.resolve(JSON.stringify({identity:'t:identity f:X3MOCK k:npub1mock',session:'s',link:'l'}));},
@@ -180,6 +180,22 @@ try:
     check(c.eval("THRIFTY") is True and c.eval("XPRS_REMOTE.station") == 'X3MOCK', 'thrifty, on X3MOCK')
     check(c.eval("!!document.querySelector('link[rel=manifest]')&&!!document.querySelector('link[rel=apple-touch-icon]')"),
           'what makes it an app is on the portal\'s head')
+
+    # xprs.dev/in/ and xprs.chat: the second time the portal is there before
+    # the station is. It must still reach it: drawn from what it kept, a visit
+    # that never connected looked fine.
+    home = URL.rsplit('/', 1)[0] + '/'
+    for visit in ('the start page, a first visit', 'a return visit'):
+        c.send('Page.navigate', {'url': 'about:blank'})
+        c.send('Page.navigate', {'url': home})
+        c.wait(portal, 30)
+        # As far away as a real one: the portal is drawn first.
+        c.eval("sessionStorage.setItem('gwSlow','1500')")
+        c.eval("window.__got=0;XPRS_REMOTE.ask('X3MOCK','GET','/api/status').then(function(r){window.__got=r.status||-1;},function(e){window.__got='refused: '+e;});0")
+        check(c.wait("window.__got!==0", 15) and c.eval("window.__got") == 200, visit + ': the station answers',
+              c.eval("[window.__got,XPRS_REMOTE.station,String(window.__gw)].join(' ')"))
+    c.eval("localStorage.removeItem('xprs_reach');sessionStorage.clear()")
+    go()
 
     print('gateways')
     check(c.eval("XPRS_REMOTE.gateway") == 'wss://up.example/rns', 'the gateway that is down is passed over')
